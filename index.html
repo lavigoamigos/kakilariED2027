@@ -800,6 +800,7 @@
           <select id="creator-player-picker" class="pixel-input !w-auto"></select>
           <input id="admin-reset-pin-input" type="text" maxlength="72" placeholder="Temporary password" autocomplete="off" class="pixel-input !w-48" />
           <button type="button" id="btn-admin-reset-pin" class="pixel-btn pixel-btn-pink !py-1.5 !px-3">Set password</button>
+          <button type="button" id="btn-admin-own-pw" class="pixel-btn pixel-btn-dark !py-1.5 !px-3">Change my admin password</button>
         </div>
       </div>
 
@@ -4639,6 +4640,13 @@
     async function cloudEnter(welcome) {
       await cloudLoad();
       const me = state.players.find(p => p.id === cloudUser.id);
+      if (!me && cloudIsAdmin) {
+        session = { role: 'creator', playerId: null };
+        activeTab = 'board';
+        enterApp();
+        if (welcome) showToast('WELCOME, ADMIN');
+        return true;
+      }
       if (!me) {
         setAuthMode('register');
         showToast('FINISH REGISTERING YOUR PLAYER');
@@ -4707,7 +4715,7 @@
     }, true);
 
     document.addEventListener('click', async e => {
-      const t = e.target.closest('#btn-gen-pin, #btn-admin-reset-pin, #btn-change-pw');
+      const t = e.target.closest('#btn-gen-pin, #btn-admin-reset-pin, #btn-change-pw, #btn-admin-own-pw');
       if (!t) return;
       e.preventDefault(); e.stopPropagation();
       if (t.id === 'btn-gen-pin') {
@@ -4728,8 +4736,8 @@
         showToast(`NEW PASSWORD SET FOR ${pl.name.toUpperCase()}`);
         return;
       }
-      if (t.id === 'btn-change-pw') {
-        if (getAccountPlayerId() !== cloudUser.id) { showToast('USE "SET PASSWORD" ABOVE FOR OTHER PLAYERS'); return; }
+      if (t.id === 'btn-change-pw' || t.id === 'btn-admin-own-pw') {
+        if (t.id === 'btn-change-pw' && getAccountPlayerId() !== cloudUser.id) { showToast('USE "SET PASSWORD" ABOVE FOR OTHER PLAYERS'); return; }
         const pw = prompt('New password (at least 6 characters):');
         if (pw === null) return;
         if (pw.length < 6) { showToast('PASSWORD NEEDS 6+ CHARACTERS'); return; }
