@@ -2,167 +2,411 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1530" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>KakiLariED — Stepping Through 2027</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { slate: {
+      50: '#f7f8ff', 100: '#eef1fc', 200: '#dde2f3', 300: '#c3cbe6', 400: '#9aa5cc',
+      500: '#6f7aa6', 600: '#46527f', 700: '#2c3763', 800: '#1d2650', 900: '#151d40', 950: '#0c1228'
+    } } } } };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-dark: #0b1120;
-      --border: #475569;
-      --tortoise: #22c55e;
-      --tortoise-dark: #14532d;
-      --rabbit: #f97316;
-      --rabbit-dark: #7c2d12;
-      --flamingo: #ec4899;
-      --flamingo-dark: #831843;
-      --dolphin: #06b6d4;
-      --dolphin-dark: #164e63;
-      --gold: #facc15;
-      --text: #f8fafc;
+      --bg: #0f1530;
+      --surface: #182044;
+      --surface-2: #212b57;
+      --inset: #0c1228;
+      --line: rgba(255, 255, 255, .08);
+      --line-2: rgba(255, 255, 255, .14);
+      --text: #f4f6ff;
+      --text-2: #c3cbe6;
+      --muted: #9aa5cc;
+      --accent: #ffc83d;
+      --accent-d: #c9961a;
+      --tortoise: #22c55e; --tortoise-dark: #0f3d26;
+      --rabbit: #ff9a3d;   --rabbit-dark: #4a2a10;
+      --flamingo: #ff7ab6; --flamingo-dark: #4a1630;
+      --dolphin: #3fb4ff;  --dolphin-dark: #0f3352;
+      --gold: #ffc83d;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --nav-h: 68px;
+      --r-sm: 10px; --r-md: 14px; --r-lg: 20px;
+      --ease: cubic-bezier(.2, .8, .2, 1);
+      --font: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      background-color: var(--bg);
+      margin: 0; min-height: 100vh;
+      padding: 12px 12px calc(var(--nav-h) + 32px + var(--safe-b));
+      background: radial-gradient(1200px 500px at 50% -200px, #22306a 0%, rgba(34, 48, 106, 0) 70%), var(--bg);
+      background-attachment: fixed;
       color: var(--text);
-      font-family: 'VT323', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 19px;
-      line-height: 1.35;
-      background-image:
-        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-      background-size: 24px 24px;
-      margin: 0;
-      min-height: 100vh;
+      font-family: var(--font); font-size: 16px; line-height: 1.5; font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
     }
-    .pixel-font { font-family: 'Press Start 2P', ui-monospace, monospace; letter-spacing: 0.04em; }
-    .pixel-card { background: var(--panel); border: 4px solid var(--border); box-shadow: 0 6px 0 #020617; border-radius: 0; }
+    body.auth-mode { padding-bottom: 32px; }
+    ::selection { background: var(--accent); color: #1a1200; }
+
+    /* readable type everywhere: the old pixel classes now use Nunito */
+    .pixel-font { font-family: var(--font); font-weight: 800; letter-spacing: .01em; line-height: 1.35; }
+    .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\] { font-size: 13px !important; }
+    .text-xs { font-size: 13px !important; }
+    h2.pixel-font, h3.pixel-font { font-size: 16px !important; }
+    th.pixel-font { font-size: 12px !important; color: var(--muted); font-weight: 700; letter-spacing: .02em; }
+    .logo-font, .title-shine { font-family: 'Press Start 2P', monospace; color: var(--accent) !important; letter-spacing: .02em; text-shadow: 0 3px 0 #7a4f00; font-weight: 400; }
+    .card-title { font-size: 18px; font-weight: 800; line-height: 1.3; }
+    .field-label { font-size: 14px; font-weight: 700; color: var(--text-2); }
+
+    /* softer containers from the original markup */
+    .border-2 { border-width: 1px !important; }
+    .border-4 { border-width: 2px !important; }
+    .border-b-4 { border-bottom-width: 1px !important; }
+    .bg-slate-950 { border-radius: var(--r-sm); }
+    .border-slate-600, .border-slate-700 { border-color: var(--line-2) !important; }
+
+    /* ---------- cards ---------- */
+    .pixel-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--r-lg);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 8px 24px rgba(3, 6, 20, .35);
+      margin: 0 0 4px;
+    }
+    .pixel-card.overflow-hidden { overflow: hidden; }
+
+    /* ---------- buttons: chunky game buttons ---------- */
     .pixel-btn {
-      font-family: 'Press Start 2P', ui-monospace, monospace;
-      font-size: 10px;
-      border: 3px solid #f8fafc;
-      box-shadow: 0 4px 0 #020617;
-      padding: 10px 14px;
-      cursor: pointer;
-      transition: transform 0.06s, box-shadow 0.06s;
-      border-radius: 0;
-      text-transform: uppercase;
+      font-family: var(--font); font-weight: 800; font-size: 15px; line-height: 1.2; letter-spacing: .01em;
+      text-transform: none;
+      min-height: 46px; padding: 12px 18px;
+      border: 0; border-radius: 14px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-align: center;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
+      transition: transform .12s var(--ease), filter .12s, box-shadow .12s;
     }
-    .pixel-btn:hover { filter: brightness(1.1); }
-    .pixel-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #020617; }
-    .pixel-btn-green { background: #16a34a; color: #fff; border-color: #86efac; }
-    .pixel-btn-orange { background: #ea580c; color: #fff; border-color: #fdba74; }
-    .pixel-btn-blue { background: #0284c7; color: #fff; border-color: #7dd3fc; }
-    .pixel-btn-gold { background: #ca8a04; color: #0f172a; border-color: #fef08a; }
-    .pixel-btn-dark { background: #334155; color: #f8fafc; border-color: #94a3b8; }
-    .pixel-btn-pink { background: #db2777; color: #fff; border-color: #fbcfe8; }
-    .pixel-btn-red { background: #b91c1c; color: #fff; border-color: #fca5a5; }
+    .pixel-btn:hover { filter: brightness(1.08); }
+    .pixel-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+    .pixel-btn:disabled, .pixel-btn[aria-disabled="true"] { filter: grayscale(.6) brightness(.75); cursor: not-allowed; }
+    .pixel-btn:focus-visible, .tab-btn:focus-visible, .chip:focus-visible, .swatch:focus-visible, .item-card:focus-visible, .opt-card:focus-visible, .seg button:focus-visible, .coin-pill:focus-visible {
+      outline: 3px solid var(--accent); outline-offset: 3px;
+    }
+    .pixel-btn-green  { background: #1fb565; color: #fff; }
+    .pixel-btn-orange { background: #ff8a1f; color: #2a1300; }
+    .pixel-btn-blue   { background: #2f7cf6; color: #fff; }
+    .pixel-btn-gold   { background: var(--accent); color: #2a1d00; }
+    .pixel-btn-dark   { background: var(--surface-2); color: var(--text); box-shadow: 0 4px 0 rgba(0, 0, 0, .35), inset 0 0 0 1px var(--line-2); }
+    .pixel-btn-pink   { background: #ec4c93; color: #fff; }
+    .pixel-btn-red    { background: #e5384f; color: #fff; }
+    .btn-sm { min-height: 38px; padding: 8px 12px; font-size: 14px; border-radius: 12px; }
+    .\!py-1\.5 { min-height: 38px; }
+
+    /* ---------- inputs ---------- */
     .pixel-input {
-      background: #0b1120;
-      border: 3px solid #64748b;
-      color: #f8fafc;
-      padding: 8px 10px;
-      font-family: 'VT323', ui-monospace, monospace;
-      font-size: 20px;
-      border-radius: 0;
-      width: 100%;
-      outline: none;
+      width: 100%; min-height: 48px; margin: 2px 0;
+      padding: 10px 14px;
+      background: var(--inset); color: var(--text);
+      border: 1px solid var(--line-2); border-radius: 12px; outline: none;
+      font-family: var(--font); font-size: 16px; font-weight: 600;
+      transition: border-color .15s, box-shadow .15s;
     }
-    .pixel-input:focus { border-color: #facc15; }
+    .pixel-input::placeholder { color: #7d88b3; font-weight: 500; }
+    .pixel-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255, 200, 61, .18); }
+    select.pixel-input {
+      appearance: none; -webkit-appearance: none; padding-right: 38px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%23c3cbe6' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center;
+    }
+    select.pixel-input option { background: var(--surface); color: var(--text); }
+    input[type="date"].pixel-input::-webkit-calendar-picker-indicator { filter: invert(.85); cursor: pointer; }
+    label.block { font-size: 14px; font-weight: 700; color: var(--text-2); }
+
+    /* ---------- header ---------- */
+    .app-header { position: sticky; top: 8px; z-index: 70; backdrop-filter: blur(8px); background: rgba(24, 32, 68, .92) !important; }
+    .app-header::after {
+      content: ''; position: absolute; left: 16px; right: 16px; bottom: -1px; height: 3px; border-radius: 3px;
+      background: linear-gradient(90deg, var(--tortoise) 0 25%, var(--rabbit) 25% 50%, var(--flamingo) 50% 75%, var(--dolphin) 75%);
+    }
+    .avatar-crop { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; background: var(--surface-2); position: relative; }
+    .avatar-crop .spr { position: absolute; left: -3px; top: -6px; }
+    .coin-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 42px; padding: 6px 12px 6px 8px;
+      background: #2c2410; color: var(--accent); border: 1px solid rgba(255, 200, 61, .35); border-radius: 999px; cursor: pointer;
+      font-family: var(--font); font-weight: 800; font-size: 16px;
+    }
+    .coin-pill.bump { animation: bump .45s var(--ease); }
+    .coin-pill.debt { color: #ff8fa0; background: #3a0d18; border-color: rgba(255, 100, 120, .4); }
+    @keyframes bump { 30% { transform: scale(1.18); } 100% { transform: scale(1); } }
+    .coin-ico { display: inline-flex; }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px; border: 1px solid var(--line-2); border-radius: 12px; cursor: pointer; background: var(--surface-2); color: var(--text-2);
+    }
+    .icon-btn:active { transform: translateY(2px); }
+
+    /* ---------- bottom nav ---------- */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
+      display: flex; gap: 2px; justify-content: space-around;
+      padding: 6px 6px calc(6px + var(--safe-b));
+      background: rgba(18, 25, 54, .94); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line-2);
+    }
+    @media (min-width: 760px) {
+      .bottom-nav { left: 50%; right: auto; transform: translateX(-50%); width: min(720px, calc(100% - 24px)); bottom: 14px; border: 1px solid var(--line-2); border-radius: 20px; padding-bottom: 6px; box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+    }
     .tab-btn {
-      font-family: 'Press Start 2P', ui-monospace, monospace;
-      font-size: 9px;
-      padding: 10px 12px;
-      border: 3px solid #334155;
-      background: #0f172a;
-      color: #cbd5e1;
-      cursor: pointer;
-      white-space: nowrap;
-      border-radius: 0;
+      flex: 1 1 0; min-width: 0; position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      min-height: 54px; padding: 6px 2px 4px;
+      background: transparent; border: 0; border-radius: 14px; cursor: pointer;
+      color: var(--muted); font-family: var(--font); font-size: 12px; font-weight: 800; line-height: 1;
+      transition: color .2s, background-color .2s;
     }
-    .tab-btn.active {
-      background: #facc15;
-      color: #0f172a;
-      border-color: #fef9c3;
-      box-shadow: 0 3px 0 #020617;
-    }
-    .pixel-bar-bg { background: #0b1120; border: 3px solid #475569; height: 22px; width: 100%; overflow: hidden; display: flex; }
-    .team-tag {
-      font-family: 'Press Start 2P', ui-monospace, monospace;
-      font-size: 8px;
-      padding: 3px 6px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      border: 2px solid;
-    }
+    .tab-btn .ti { display: block; width: 22px; height: 22px; transition: transform .2s var(--ease); }
+    .tab-btn .ti svg { width: 22px; height: 22px; display: block; }
+    .tab-btn .tl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .tab-btn.active { color: var(--accent); background: rgba(255, 200, 61, .1); }
+    .tab-btn.active .ti { transform: translateY(-2px); }
+    .tab-btn .tbadge { position: absolute; top: 4px; right: 18%; min-width: 18px; padding: 1px 5px; border-radius: 999px; background: #ff3355; color: #fff; font-size: 11px; font-weight: 800; }
+
+    /* ---------- motion: one entrance per tab ---------- */
+    .tab-enter > * { animation: rise .35s var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+    @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes popin { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+
+    /* ---------- bars, tags, badges ---------- */
+    .pixel-bar-bg { position: relative; background: var(--inset); height: 16px; width: 100%; overflow: hidden; display: flex; border-radius: 999px; margin: 4px 0; }
+    .pixel-bar-bg > div { transition: width .8s var(--ease) !important; }
+    .team-tag { font-family: var(--font); font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; border: 1px solid; }
     .tortoise-tag { background: var(--tortoise-dark); color: #86efac; border-color: var(--tortoise); }
-    .rabbit-tag { background: var(--rabbit-dark); color: #fed7aa; border-color: var(--rabbit); }
-    .flamingo-tag { background: var(--flamingo-dark); color: #fbcfe8; border-color: var(--flamingo); }
-    .dolphin-tag { background: var(--dolphin-dark); color: #a5f3fc; border-color: var(--dolphin); }
-    .badge-slot {
-      background: #0b1120;
-      border: 3px solid #334155;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 6px;
+    .rabbit-tag   { background: var(--rabbit-dark);   color: #ffd09a; border-color: var(--rabbit); }
+    .flamingo-tag { background: var(--flamingo-dark); color: #ffc2dc; border-color: var(--flamingo); }
+    .dolphin-tag  { background: var(--dolphin-dark);  color: #b7e3ff; border-color: var(--dolphin); }
+    #team-battle-cards > div { border-radius: var(--r-md); }
+    .badge-slot { background: var(--inset); padding: 14px 10px; border-radius: var(--r-md); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; font-size: 14px; }
+    .badge-slot.unlocked { background: #2a2350; border-color: rgba(255, 200, 61, .55); }
+    .badge-slot.locked svg { filter: grayscale(100%) opacity(.32); }
+    .badge-slot svg { image-rendering: pixelated; }
+
+    /* ---------- tables -> cards on phones ---------- */
+    table { font-size: 15px; }
+    table thead tr { background: transparent !important; }
+    table tbody tr { border-color: var(--line) !important; }
+    table tbody tr:hover { background-color: rgba(255, 255, 255, .03); }
+    @media (max-width: 640px) {
+      table.mcards, table.mcards tbody { display: block; width: 100%; }
+      table.mcards thead { display: none; }
+      table.mcards tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin: 0 0 10px; padding: 12px 14px; background: var(--inset) !important; border: 1px solid var(--line) !important; border-radius: var(--r-md); }
+      table.mcards td { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 3px 0 !important; min-width: 0; text-align: right; }
+      table.mcards td::before { content: attr(data-label); font-size: 12px; font-weight: 700; color: var(--muted); text-align: left; flex-shrink: 0; }
+      table.mcards td[colspan] { grid-column: 1 / -1; justify-content: center; }
+      table.mcards td[colspan]::before { display: none; }
+      table.mcards.lb td:nth-child(2), table.mcards.log td:nth-child(2), table.mcards.rv td:nth-child(1) { grid-column: 1 / -1; font-size: 18px; font-weight: 800; justify-content: flex-start; text-align: left; border-bottom: 1px solid var(--line); padding-bottom: 8px !important; margin-bottom: 4px; }
+      table.mcards.lb td:nth-child(2)::before, table.mcards.log td:nth-child(2)::before, table.mcards.rv td:nth-child(1)::before { display: none; }
+      table.mcards.lb td:nth-child(1) { grid-column: 1 / -1; order: -1; justify-content: flex-start; }
+      .max-h-96 { max-height: none !important; }
     }
-    .badge-slot.unlocked { background: #172554; border-color: #facc15; box-shadow: 0 4px 0 #020617; }
-    .badge-slot.locked svg { filter: grayscale(100%) opacity(0.32); }
+
+    /* ---------- toast & modal ---------- */
     .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      z-index: 60;
-      background: #facc15;
-      color: #0f172a;
-      border: 4px solid #fef9c3;
-      box-shadow: 0 6px 0 #020617;
-      padding: 12px 16px;
-      font-family: 'Press Start 2P', ui-monospace, monospace;
-      font-size: 10px;
-      line-height: 1.5;
-      max-width: 340px;
+      position: fixed; left: 50%; bottom: calc(var(--nav-h) + 28px + var(--safe-b)); z-index: 110; transform: translateX(-50%);
+      width: max-content; max-width: calc(100vw - 32px);
+      background: #f4f6ff; color: #141a35; border-radius: 14px; padding: 12px 18px;
+      font-family: var(--font); font-weight: 800; font-size: 15px; line-height: 1.4;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+      animation: toastin .3s var(--ease);
     }
-    .rivalry-ticker-wrap { overflow: hidden; white-space: nowrap; }
-    .rivalry-ticker-track { display: inline-block; padding-left: 100%; animation: tickerScroll 22s linear infinite; }
+    body.auth-mode .toast { bottom: 24px; }
+    @keyframes toastin { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    #modal-proof > div { animation: popin .25s var(--ease); }
+    .rivalry-ticker-wrap { overflow: hidden; white-space: nowrap; border-radius: 999px; }
+    .rivalry-ticker-track { display: inline-block; padding-left: 100%; animation: tickerScroll 26s linear infinite; font-size: 14px !important; }
     .rivalry-ticker-wrap:hover .rivalry-ticker-track { animation-play-state: paused; }
-    @keyframes tickerScroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+    @keyframes tickerScroll { to { transform: translateX(-100%); } }
+
+    /* ============ SPRITES & SCENES ============ */
+    .spr { image-rendering: pixelated; image-rendering: crisp-edges; background-repeat: no-repeat; background-position: 0 0; animation: sprite var(--dur, .48s) steps(4) infinite; }
+    .spr.still { animation: none; }
+    @keyframes sprite { to { background-position-x: var(--sw); } }
+    .scene { position: relative; overflow: hidden; height: 280px; isolation: isolate; }
+    .scene.mini { height: 72px; width: 100%; border-radius: 10px; }
+    .scene.mini .layer { transform: scale(.6); transform-origin: bottom left; animation: none; }
+    .scene.mini .ground { height: 18px; }
+    .scene .layer { position: absolute; left: 0; right: 0; background-repeat: repeat-x; image-rendering: pixelated; animation: scrollx var(--t, 30s) linear infinite; }
+    @keyframes scrollx { to { background-position-x: var(--w); } }
+    .scene .sun { position: absolute; left: 70%; bottom: 96px; width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 8px rgba(255, 220, 140, .15); }
+    .scene .moon { position: absolute; left: 72%; top: 24px; width: 40px; height: 40px; border-radius: 50%; background: #f4f1d8; box-shadow: inset -10px -4px 0 #cfc9a6; }
+    .scene .stars { position: absolute; inset: 0 0 40% 0; background-image: radial-gradient(#fff 1px, transparent 1.6px), radial-gradient(#cfe3ff 1px, transparent 1.6px); background-size: 61px 47px, 97px 71px; background-position: 0 0, 30px 20px; opacity: .8; }
+    .scene .sea { position: absolute; left: 0; right: 0; bottom: 52px; height: 70px; background: repeating-linear-gradient(180deg, #1f8fd6 0 6px, #2aa1e6 6px 10px); }
+    .scene .lake { position: absolute; left: 0; right: 0; bottom: 52px; height: 30px; background: repeating-linear-gradient(180deg, #3d7f98 0 4px, #4d93aa 4px 7px); }
+    .scene .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; animation: scrollground .7s linear infinite; }
+    .g-track { background: linear-gradient(180deg, #2a1d12 0 4px, transparent 4px), repeating-linear-gradient(90deg, #fff1e8 0 22px, transparent 22px 44px) 0 26px / 100% 4px no-repeat, repeating-linear-gradient(90deg, #c2461d 0 16px, #b13d17 16px 32px); }
+    .g-paving { background: linear-gradient(180deg, #6a7186 0 4px, transparent 4px), repeating-linear-gradient(90deg, #b9bfcc 0 30px, #a7aebd 30px 32px), #b9bfcc; }
+    .g-sand { background: radial-gradient(#e7c98f 1px, transparent 1.5px) 0 0 / 12px 9px, linear-gradient(180deg, #e9d29c, #dcbf7f); }
+    .g-path { background: radial-gradient(#5c3d24 1px, transparent 1.6px) 0 0 / 14px 11px, linear-gradient(180deg, #2b5a2f 0 6px, #8a5a34 6px); }
+    .g-snow { background: radial-gradient(#d6e3f2 1px, transparent 1.6px) 0 0 / 16px 12px, linear-gradient(180deg, #ffffff, #e9f0f8); }
+    @keyframes scrollground { to { background-position-x: -44px, -44px, -32px; } }
+    .scene .flake { position: absolute; top: -8px; width: 4px; height: 4px; background: #fff; border-radius: 1px; animation: fall 5s linear infinite; }
+    @keyframes fall { to { transform: translate(-40px, 300px); } }
+    .scene .firefly { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #e9ff8a; box-shadow: 0 0 6px 2px rgba(233, 255, 138, .6); animation: drift 3s ease-in-out infinite alternate; }
+    @keyframes drift { to { transform: translate(-18px, -10px); opacity: .3; } }
+    .scene .actor { position: absolute; bottom: 34px; z-index: 2; }
+    .scene .runner { left: 50%; transform: translateX(-62%); display: grid; place-items: end center; }
+    .scene .runner .spr { position: relative; z-index: 2; }
+    .scene .shadow { position: absolute; bottom: -4px; left: 22%; right: 22%; height: 8px; border-radius: 50%; background: rgba(5, 3, 15, .35); z-index: 1; }
+    .scene .aura { position: absolute; bottom: 10%; left: 50%; transform: translateX(-50%); border-radius: 50%; z-index: 1; opacity: .55; filter: blur(8px); animation: auraPulse 1.6s ease-in-out infinite alternate; }
+    .scene .aura.lv2 { opacity: .7; }
+    .scene .aura.lv3 { opacity: .85; filter: blur(6px); }
+    @keyframes auraPulse { to { transform: translateX(-50%) scale(1.08); } }
+    .scene .orbit { position: absolute; left: 50%; bottom: 50%; width: 6px; height: 6px; border-radius: 1px; z-index: 3; animation: orbit 2.4s linear infinite; transform: rotate(var(--a)) translateX(var(--r)); }
+    @keyframes orbit { from { transform: rotate(var(--a)) translateX(var(--r)); } to { transform: rotate(calc(var(--a) + 360deg)) translateX(var(--r)); } }
+    .scene .trail { position: absolute; bottom: 44px; width: 8px; height: 8px; z-index: 1; opacity: 0; animation: trail 1s linear infinite; }
+    @keyframes trail { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(-130px, var(--dy, -14px)) scale(.4); } }
+    .scene .scene-label { position: absolute; left: 12px; top: 12px; z-index: 4; padding: 4px 10px; border-radius: 999px; background: rgba(8, 10, 24, .62); color: #fff; font-size: 14px; font-weight: 800; }
+    .scene .scene-label.right { left: auto; right: 12px; color: var(--accent); }
+    .scene .try-banner { top: auto; bottom: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #ec4c93; }
+    .aura-champion .spr { filter: drop-shadow(0 0 6px rgba(255, 200, 61, .7)); }
+    .aura-legend .spr { filter: drop-shadow(0 0 6px rgba(255, 122, 182, .8)) drop-shadow(0 0 12px rgba(63, 180, 255, .6)); }
+    .galaxy .spr { animation-name: sprite, galaxy; animation-duration: var(--dur, .5s), 4s; animation-timing-function: steps(4), linear; animation-iteration-count: infinite; }
+    .item-thumb.galaxy .spr { animation: galaxy 4s linear infinite; }
+    @keyframes galaxy { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+
+    /* ============ HERO TAB ============ */
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; margin: 4px 0; }
+    .seg button { min-height: 44px; border: 0; border-radius: 12px; cursor: pointer; background: transparent; color: var(--text-2); font-family: var(--font); font-size: 15px; font-weight: 800; transition: background-color .2s, color .2s; }
+    .seg button.on { background: var(--accent); color: #2a1d00; }
+    .chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip { flex-shrink: 0; min-height: 40px; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; background: var(--inset); color: var(--text-2); font-family: var(--font); font-size: 14px; font-weight: 700; }
+    .chip.on { background: #2c2410; color: var(--accent); border-color: rgba(255, 200, 61, .6); }
+    .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+    .swatch { width: 40px; height: 40px; border: 2px solid rgba(255, 255, 255, .15); border-radius: 50%; cursor: pointer; position: relative; transition: transform .15s var(--ease); }
+    .swatch.on { border-color: #fff; box-shadow: 0 0 0 3px var(--accent); }
+    .swatch.on::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 900; text-shadow: 0 1px 2px #000; }
+    .opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+    .opt-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r-md); cursor: pointer; color: var(--text-2); font-family: var(--font); font-size: 14px; font-weight: 700; }
+    .opt-card.on { border-color: var(--accent); color: var(--accent); background: #221d10; }
+    .opt-face { width: 64px; height: 50px; overflow: hidden; position: relative; }
+    .opt-face .spr { position: absolute; left: 0; top: -2px; }
+    .item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 640px) { .item-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1000px) { .item-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .item-card {
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+      padding: 14px 10px 12px; background: var(--inset); border: 1px solid var(--line); border-radius: var(--r-md); color: var(--text);
+      cursor: pointer; transition: border-color .15s, background-color .15s;
+    }
+    .item-card:hover { border-color: var(--line-2); }
+    .anim-items .item-card { animation: popin .3s var(--ease) both; animation-delay: calc(var(--i, 0) * 30ms); }
+    .item-card.owned { background: #13213a; }
+    .item-card.equipped { border-color: #1fb565; box-shadow: 0 0 0 1px #1fb565; }
+    .item-card.trying { border-color: #ec4c93; box-shadow: 0 0 0 1px #ec4c93; }
+    .rarity { position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: var(--text-2); }
+    .rarity.rare { background: rgba(63, 180, 255, .18); color: #9ad6ff; }
+    .rarity.epic { background: rgba(176, 107, 255, .2); color: #d2b6ff; }
+    .rarity.legend { background: rgba(255, 200, 61, .2); color: var(--accent); }
+    .item-card .nm { font-size: 15px; font-weight: 800; line-height: 1.25; min-height: 2.5em; display: flex; align-items: center; }
+    .item-card .price { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--accent); }
+    .item-card .price.short { color: #ff8fa0; }
+    .stars-row { font-size: 15px; letter-spacing: 1px; line-height: 1; }
+    .stars-row b { color: var(--accent); font-weight: 400; }
+    .stars-row i { color: rgba(255, 255, 255, .18); font-style: normal; }
+    .item-thumb { width: 100%; height: 104px; display: grid; place-items: end center; border-radius: 12px; background: radial-gradient(circle at 50% 75%, rgba(255, 255, 255, .08) 0 40%, transparent 41%); position: relative; }
+    .item-thumb.pet { height: 92px; }
+    .item-thumb.scene-thumb { height: 76px; place-items: stretch; }
+    .fx-thumb i { position: absolute; width: 8px; height: 8px; border-radius: 2px; }
+    .fx-thumb .aura-dot { position: absolute; width: 74px; height: 74px; border-radius: 50%; bottom: 10px; left: 50%; transform: translateX(-50%); filter: blur(10px); opacity: .75; }
+    .fx-thumb .spr { position: relative; }
+    .ledger { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 15px; background: var(--inset); padding: 12px 14px; border-radius: var(--r-md); }
+    .ledger .v { text-align: right; font-weight: 700; }
+    .ledger .sum { border-top: 1px solid var(--line-2); padding-top: 6px; margin-top: 2px; color: var(--accent); font-weight: 800; }
+    .evo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .evo > div { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 8px 2px; background: var(--inset); border: 1px solid var(--line); border-radius: 12px; font-size: 12px; color: var(--muted); }
+    .evo b { color: var(--text-2); font-size: 13px; }
+    .evo-pet { height: 50px; display: flex; align-items: flex-end; opacity: .45; }
+    .evo > div.done .evo-pet { opacity: 1; }
+    .evo > div.now { border-color: var(--accent); background: #221d10; }
+    .evo > div.now b { color: var(--accent); }
+    .stage-pill { font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #2c2410; color: var(--accent); }
+    .fund-bar { height: 10px; background: var(--inset); border-radius: 999px; overflow: hidden; width: 100%; position: relative; border: 1px solid var(--line); }
+    .fund-bar.big { height: 14px; margin-top: 6px; }
+    .fund-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #ffb703, var(--accent)); transition: width .8s var(--ease); }
+    .member-row { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 8px; }
+    .member { flex-shrink: 0; width: 84px; text-align: center; font-size: 14px; line-height: 1.2; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+    /* coin burst fx */
+    .fx-coin { position: fixed; z-index: 130; pointer-events: none; width: 20px; height: 20px; }
+    .fx-plus {
+      position: fixed; z-index: 131; left: 50%; top: 45%; transform: translate(-50%, -50%);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+      font-family: var(--font); font-weight: 900; font-size: 30px; color: var(--accent); pointer-events: none;
+      text-shadow: 0 3px 0 #7a4f00, 0 6px 16px rgba(0, 0, 0, .5);
+      animation: plus 1.6s var(--ease) forwards;
+    }
+    @keyframes plus { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.5); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } 30% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -130%); } }
+
+    /* ============ GPS TRACKER ============ */
+    .gps-pill { font-weight: 800; font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--inset); color: var(--text-2); }
+    .gps-pill[data-state="running"] { border-color: var(--tortoise); color: #86efac; background: #0f3d26; }
+    .gps-pill[data-state="running"]::before { content: '● '; color: #ff3355; }
+    .gps-pill[data-state="paused"] { border-color: var(--accent); color: var(--accent); background: #2c2410; }
+    .gps-hud { background: var(--inset); padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line); }
+    .gps-hud .lbl { font-size: 13px; font-weight: 700; color: var(--muted); }
+    .gps-hud .val { font-weight: 900; font-size: 22px; margin-top: 2px; }
+    .gps-hud.big .val { font-size: 28px; }
+    .gps-map-wrap { position: relative; background: var(--inset); border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--line); }
+    #gps-canvas { display: block; width: 100%; height: 170px; image-rendering: pixelated; }
+    #gps-map-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--muted); pointer-events: none; }
+    .strava-slot { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--inset); border: 1px dashed var(--line-2); border-radius: var(--r-md); }
+    #gps-start { font-size: 17px; padding: 14px 26px; }
+
+    @media (max-width: 640px) { .scene { height: 260px; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body class="p-3 sm:p-5">
 
   <!-- LOGIN / REGISTER GATE -->
-  <div id="auth-gate" class="max-w-xl mx-auto mt-4 sm:mt-10 space-y-4">
-    <div class="pixel-card p-5 text-center space-y-3">
-      <div class="flex justify-center items-center gap-2" id="auth-sprites" aria-hidden="true"></div>
-      <h1 class="pixel-font text-lg sm:text-xl text-yellow-300">KakiLariED</h1>
-      <p class="pixel-font text-[10px] sm:text-xs text-cyan-300">Stepping Through 2027</p>
-      <p class="text-slate-300 text-xl">Every step counts - walk or run at your own pace!</p>
+  <div id="auth-gate" class="max-w-xl mx-auto mt-1 sm:mt-8 space-y-5">
+    <div class="pixel-card p-0 overflow-hidden">
+      <div id="auth-scene"></div>
+      <div class="p-4 text-center space-y-2">
+        <div class="hidden" id="auth-sprites" aria-hidden="true"></div>
+        <h1 class="pixel-font title-shine text-xl sm:text-2xl">KakiLariED</h1>
+        <p class="pixel-font text-[10px] sm:text-xs text-cyan-300">Stepping Through 2027</p>
+        <p class="text-slate-300 text-xl leading-tight">Every step counts - walk or run at your own pace!</p>
+      </div>
     </div>
 
-    <div class="pixel-card p-5 space-y-4">
-      <div class="grid grid-cols-3 gap-2">
+    <div class="pixel-card p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-3 gap-3 auth-seg">
         <button type="button" id="auth-mode-login" class="pixel-btn pixel-btn-gold !px-2 !text-[10px]">Sign In</button>
         <button type="button" id="auth-mode-register" class="pixel-btn pixel-btn-dark !px-2 !text-[10px]">Register</button>
-        <button type="button" id="auth-mode-reset" class="pixel-btn pixel-btn-dark !px-2 !text-[10px]">Reset PIN</button>
+        <button type="button" id="auth-mode-reset" class="pixel-btn pixel-btn-dark !px-2 !text-[10px]">Forgot?</button>
       </div>
 
       <!-- SIGN IN FORM -->
       <form id="form-login" class="space-y-3">
         <div>
           <label class="block text-slate-300 mb-1" for="login-name">Username</label>
-          <input id="login-name" type="text" placeholder="Enter your username" autocomplete="username" class="pixel-input" required />
+          <input id="login-name" type="text" maxlength="24" placeholder="Enter your username" autocomplete="username" autocapitalize="off" class="pixel-input" required />
         </div>
         <div>
-          <label class="block text-slate-300 mb-1" for="login-pin">4-Digit PIN</label>
-          <input id="login-pin" type="password" maxlength="12" placeholder="Enter your 4-digit PIN" autocomplete="current-password" class="pixel-input" required />
+          <label class="block text-slate-300 mb-1" for="login-pin">Password</label>
+          <input id="login-pin" type="password" maxlength="72" placeholder="Your password" autocomplete="current-password" class="pixel-input" required />
         </div>
         <button type="submit" class="pixel-btn pixel-btn-green w-full">Enter Arcade</button>
       </form>
@@ -185,15 +429,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-slate-300 mb-1" for="reg-name">Username <span class="text-xs text-cyan-300">(shown publicly)</span></label>
-            <input id="reg-name" type="text" placeholder="e.g. Leo Tan, Haziq Hamzah, Ni Jia" class="pixel-input" required />
+            <input id="reg-name" type="text" maxlength="24" autocomplete="username" placeholder="e.g. Leo Tan, Haziq Hamzah, Ni Jia" class="pixel-input" required />
           </div>
           <div>
-            <label class="block text-slate-300 mb-1" for="reg-pin">Personal 4-Digit PIN</label>
+            <label class="block text-slate-300 mb-1" for="reg-pin">Password <span class="text-xs text-slate-400">(6+ characters)</span></label>
             <div class="flex gap-2">
-              <input id="reg-pin" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Choose 4 digits" class="pixel-input" required />
-              <button type="button" id="btn-gen-pin" class="pixel-btn pixel-btn-dark shrink-0" title="Generate random 4-digit PIN">🎲 Random</button>
+              <input id="reg-pin" type="password" minlength="6" maxlength="72" placeholder="Choose a password" autocomplete="new-password" class="pixel-input" required />
+              <button type="button" id="btn-gen-pin" class="pixel-btn pixel-btn-dark shrink-0" title="Show or hide password">SHOW</button>
             </div>
-            <p class="text-slate-400 text-xs mt-1">Save this PIN — you’ll need your Username + PIN to log in.</p>
+            <p class="text-slate-400 text-xs mt-1">You sign in with your Username + this password. Your password is stored scrambled; nobody can read it.</p>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -236,14 +480,16 @@
           <input id="reg-long-run" type="number" step="0.5" min="1" placeholder="10.0" class="pixel-input" required />
           <p class="text-slate-400 text-xs mt-1">Cover this distance in a single <strong>Run</strong> entry to earn the public <strong>Relentless Runner</strong> badge.</p>
         </div>
+        <p class="text-slate-400 text-base leading-tight">By registering you agree that your details, weight check-ins and activities are stored in a Supabase database (Singapore) for this challenge only. Other players see your username, team, distances and badges; your full name, email, date of birth, height, weight and proof photos are visible only to you and the admin.</p>
         <button type="submit" class="pixel-btn pixel-btn-gold w-full">Create Account &amp; Spin Team</button>
       </form>
 
       <!-- RESET PIN FORM -->
       <form id="form-reset-pin" class="hidden space-y-3">
         <div class="bg-slate-950 border-2 border-cyan-500 p-2.5 text-sm text-cyan-200">
-          Forgot your 4-digit PIN? Enter the <strong>Full Name</strong> and <strong>Email Address</strong> you registered with to generate a new PIN and sign back in.
+          <strong>Forgot your password?</strong> Message the admin (Syafiq). He can set a temporary password for you. After signing in, change it under <strong>Me &rarr; Password &rarr; Change</strong>.
         </div>
+        <div class="hidden">
         <div>
           <label class="block text-slate-300 mb-1" for="reset-fullname">Full Name</label>
           <input id="reset-fullname" type="text" placeholder="Enter your registered full name" autocomplete="name" class="pixel-input" required />
@@ -260,6 +506,7 @@
           <div class="text-xs text-slate-300">Save this new PIN for future logins.</div>
           <button type="button" id="btn-reset-enter" class="pixel-btn pixel-btn-green w-full">Enter Arcade Now</button>
         </div>
+        </div>
       </form>
     </div>
   </div>
@@ -268,29 +515,30 @@
   <div id="main-app" class="hidden max-w-6xl mx-auto space-y-5">
 
     <!-- Header -->
-    <header class="pixel-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-1 shrink-0" id="header-sprites" aria-hidden="true"></div>
-        <div>
-          <h1 class="pixel-font text-base sm:text-xl text-yellow-300 leading-snug">KakiLariED</h1>
-          <p class="pixel-font text-[10px] sm:text-xs text-cyan-300 mt-1">Stepping Through 2027</p>
-          <p class="text-slate-300 text-lg sm:text-xl mt-0.5">Every step counts - walk or run at your own pace!</p>
+    <header class="app-header pixel-card px-3 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div id="hdr-avatar" class="shrink-0" aria-hidden="true"></div>
+        <div class="min-w-0">
+          <h1 class="pixel-font text-[13px] sm:text-base title-shine leading-snug">KakiLariED</h1>
+          <p class="text-slate-300 text-base leading-none hidden sm:block">Every step counts - walk or run at your own pace!</p>
+          <div class="hidden sm:flex items-center gap-1 mt-1" id="header-sprites" aria-hidden="true"></div>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <div id="active-user-pill" class="px-3 py-1.5 border-3 font-bold flex items-center gap-2 bg-slate-950"></div>
-        <button id="btn-logout" class="pixel-btn pixel-btn-dark">Log Out</button>
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="active-user-pill" class="hidden md:flex px-3 py-1.5 font-bold items-center gap-2 bg-slate-950"></div>
+        <button type="button" id="hdr-coins" class="coin-pill hidden" aria-label="My coins, open hero"><span id="hdr-coin-ico" class="coin-ico"></span><span id="hdr-coins-val">0</span></button>
+        <button id="btn-logout" class="icon-btn" aria-label="Log out" title="Log out"><span id="btn-logout-ico" style="width:20px;height:20px;display:block"></span></button>
       </div>
     </header>
 
     <!-- Live 4-Team Battle Scoreboard -->
-    <section class="pixel-card p-4 space-y-3" aria-label="Team Battle Scoreboard">
+    <section id="team-battle" class="pixel-card p-4 space-y-3" aria-label="Team Battle Scoreboard">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="pixel-font text-xs text-cyan-300">⚔ 4-TEAM BATTLE (CUMULATIVE KM)</span>
         <span id="leading-team-pill" class="pixel-font text-[10px] px-3 py-1 border-2 border-yellow-300 bg-slate-900 text-yellow-300">TIE</span>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="team-battle-cards"></div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3" id="team-battle-cards"></div>
 
       <div>
         <div class="pixel-bar-bg">
@@ -313,13 +561,14 @@
     </section>
 
     <!-- Nav Tabs (with color-coded user badge tab!) -->
-    <nav class="flex gap-2 overflow-x-auto pb-1 items-center" role="tablist">
-      <button class="tab-btn active" data-tab="board" role="tab">Leaderboard</button>
-      <button class="tab-btn" data-tab="log" role="tab">Log Run/Walk</button>
-      <button class="tab-btn" data-tab="account" role="tab" id="tab-btn-account">My Account</button>
-      <button class="tab-btn" data-tab="badges" role="tab">Badges (69)</button>
-      <button class="tab-btn" data-tab="review" role="tab">3/6/9/12M Review</button>
-      <button class="tab-btn hidden" data-tab="verify" role="tab" id="tab-btn-verify">Verify (0)</button>
+    <nav class="bottom-nav" role="tablist" aria-label="Main">
+      <button class="tab-btn active" data-tab="board" role="tab"><span class="ti" data-icon="board"></span><span class="tl">Board</span></button>
+      <button class="tab-btn" data-tab="log" role="tab"><span class="ti" data-icon="log"></span><span class="tl">Log</span></button>
+      <button class="tab-btn" data-tab="hero" role="tab"><span class="ti" data-icon="hero"></span><span class="tl">Hero</span></button>
+      <button class="tab-btn" data-tab="badges" role="tab"><span class="ti" data-icon="badges"></span><span class="tl">Badges</span></button>
+      <button class="tab-btn" data-tab="review" role="tab"><span class="ti" data-icon="review"></span><span class="tl">Review</span></button>
+      <button class="tab-btn" data-tab="account" role="tab" id="tab-btn-account"><span class="ti" data-icon="account"></span><span class="tl">Me</span></button>
+      <button class="tab-btn hidden" data-tab="verify" role="tab" id="tab-btn-verify"><span class="ti" data-icon="verify"></span><span class="tl">Verify</span><span class="tbadge hidden"></span></button>
     </nav>
 
     <!-- TAB 1: LEADERBOARD -->
@@ -410,6 +659,41 @@
 
     <!-- TAB 2: LOG RUN/WALK -->
     <section id="tab-log" class="hidden space-y-5">
+      <!-- GPS AUTO-TRACKER -->
+      <div id="gps-card" class="pixel-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="pixel-font text-xs text-green-300">GPS AUTO-TRACKER</h2>
+          <span id="gps-status" class="gps-pill" data-state="ready">READY</span>
+        </div>
+        <p class="text-slate-400 text-base leading-tight">Tap <strong class="text-green-300">START</strong> and go. Your phone's GPS measures the distance. <strong class="text-cyan-300">FINISH</strong> fills in the form below with km, time and a proof card. <strong class="text-yellow-300">Keep this page open with the screen on</strong> while you move.</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="gps-hud big"><div class="lbl">DISTANCE</div><div class="val text-green-300"><span id="gps-dist">0.00</span><span class="text-[10px]"> KM</span></div></div>
+          <div class="gps-hud big"><div class="lbl">TIME</div><div id="gps-time" class="val text-cyan-300">00:00</div></div>
+          <div class="gps-hud"><div class="lbl">AVG PACE /KM</div><div id="gps-pace" class="val text-yellow-300">--'--"</div></div>
+          <div class="gps-hud"><div class="lbl">GPS SIGNAL</div><div id="gps-acc" class="val text-pink-300">--</div></div>
+        </div>
+        <div class="gps-map-wrap"><canvas id="gps-canvas" aria-label="Live route map"></canvas><div id="gps-map-empty">NO ROUTE YET</div></div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="text-slate-300" for="gps-type">Mode</label>
+          <select id="gps-type" class="pixel-input !w-auto">
+            <option value="Run">Run</option>
+            <option value="Walk">Walk</option>
+          </select>
+          <button type="button" id="gps-start" class="pixel-btn pixel-btn-green">&#9654; Start</button>
+          <button type="button" id="gps-pause" class="pixel-btn pixel-btn-gold hidden">II Pause</button>
+          <button type="button" id="gps-resume" class="pixel-btn pixel-btn-green hidden">&#9654; Resume</button>
+          <button type="button" id="gps-finish" class="pixel-btn pixel-btn-blue hidden">&#9632; Finish</button>
+          <button type="button" id="gps-discard" class="pixel-btn pixel-btn-red hidden">&#10005; Discard</button>
+        </div>
+        <div id="gps-msg" class="text-lg text-yellow-300 min-h-[1.5em]" role="status" aria-live="polite"></div>
+        <div class="strava-slot">
+          <span class="text-2xl" aria-hidden="true">&#128274;</span>
+          <div>
+            <div class="pixel-font text-[9px] text-orange-300">STRAVA / WATCH SYNC &middot; COMING SOON</div>
+            <div class="text-slate-400 text-base leading-tight">Runs recorded on a watch or another app will import by themselves in a later update.</div>
+          </div>
+        </div>
+      </div>
       <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
         <div class="lg:col-span-2 pixel-card p-4 space-y-3">
           <h2 class="pixel-font text-xs text-yellow-300">✚ LOG ACTIVITY</h2>
@@ -433,7 +717,7 @@
             </div>
             <div>
               <label class="block text-slate-300 mb-1" for="act-dist">Distance (km)</label>
-              <input id="act-dist" type="number" step="0.1" min="0.1" placeholder="5.0" class="pixel-input" required />
+              <input id="act-dist" type="number" step="0.01" min="0.01" placeholder="5.0" class="pixel-input" required />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -501,6 +785,9 @@
       </div>
     </section>
 
+    <!-- TAB: HERO (character, shop, team pet) -->
+    <section id="tab-hero" class="hidden"><div id="hero-root" class="space-y-4"></div></section>
+
     <!-- TAB 3: INDIVIDUALIZED ACCOUNT (User & Creator Only) -->
     <section id="tab-account" class="hidden space-y-5">
       <div class="pixel-card p-4 flex flex-wrap items-center justify-between gap-3">
@@ -511,8 +798,8 @@
         <div id="creator-player-picker-wrap" class="hidden flex flex-wrap items-center gap-2">
           <span class="pixel-font text-[9px] text-pink-300">CREATOR VIEW:</span>
           <select id="creator-player-picker" class="pixel-input !w-auto"></select>
-          <input id="admin-reset-pin-input" type="text" inputmode="numeric" maxlength="4" placeholder="New PIN" class="pixel-input !w-24" />
-          <button type="button" id="btn-admin-reset-pin" class="pixel-btn pixel-btn-pink !py-1.5 !px-3">Reset PIN</button>
+          <input id="admin-reset-pin-input" type="text" maxlength="72" placeholder="Temporary password" autocomplete="off" class="pixel-input !w-48" />
+          <button type="button" id="btn-admin-reset-pin" class="pixel-btn pixel-btn-pink !py-1.5 !px-3">Set password</button>
         </div>
       </div>
 
@@ -539,7 +826,7 @@
             <div class="text-slate-200"><span class="text-slate-400">Username:</span> <strong id="acc-username" class="text-cyan-300">--</strong></div>
             <div class="text-slate-200"><span class="text-slate-400">Full Name:</span> <strong id="acc-fullname">--</strong></div>
             <div class="text-slate-200"><span class="text-slate-400">Email:</span> <strong id="acc-email">--</strong></div>
-            <div class="text-slate-200" id="acc-pin-wrap"><span class="text-slate-400">PIN / Password:</span> <strong id="acc-pin" class="text-yellow-300 tracking-widest">----</strong></div>
+            <div class="text-slate-200" id="acc-pin-wrap"><span class="text-slate-400">Password:</span> <strong class="text-yellow-300">&bull;&bull;&bull;&bull;&bull;&bull;</strong> <button type="button" id="btn-change-pw" class="underline text-cyan-300 ml-1">Change</button><strong id="acc-pin" class="hidden"></strong></div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -773,7 +1060,7 @@
 
   <script>
     const STORAGE_KEY = 'kakilaried_2027_v1';
-    const CREATOR_PASSCODE = 'ADMIN2027';
+    const CREATOR_PASSCODE = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())) + '-disabled';
     const ALL_TEAMS = ['Tortoise', 'Rabbit', 'Flamingo', 'Dolphin'];
     const QUARTERS_2027 = [
       { value: '2027-Q1', label: 'Q1 (Jan–Mar)' },
@@ -844,6 +1131,547 @@
         <rect x="2" y="9" width="2" height="2" fill="#22d3ee"/>
         <rect x="7" y="10" width="2" height="2" fill="#0891b2"/>
       </svg>`;
+
+
+    // =====================================================================
+    // KAKILARI ART ENGINE v5
+    // 32 x 44 hero and 32 x 36 pet sprites, drawn from shapes into a pixel
+    // buffer, outlined, then turned into 4-frame PNG sprite sheets (cached).
+    // =====================================================================
+    function pxRects(rows, pal, y0 = 0, x0 = 0) {
+      let out = '';
+      rows.forEach((row, ry) => {
+        let x = 0;
+        while (x < row.length) {
+          const ch = row[x];
+          if (ch === '.' || !pal[ch]) { x++; continue; }
+          let w = 1;
+          while (x + w < row.length && row[x + w] === ch) w++;
+          out += `<rect x="${x + x0}" y="${ry + y0}" width="${w}" height="1" fill="${pal[ch]}"/>`;
+          x += w;
+        }
+      });
+      return out;
+    }
+    function shade(hex, amt) {
+      const n = parseInt(hex.slice(1, 7), 16);
+      const f = c => Math.max(0, Math.min(255, Math.round(amt >= 0 ? c + (255 - c) * amt : c * (1 + amt))));
+      return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    // ---------- small UI icons ----------
+    const PX_ICONS = {
+      board:  ['#.#####.#', '#.#####.#', '.#######.', '..#####..', '...###...', '....#....', '...###...', '..#####..'],
+      log:    ['...###...', '....#....', '..#####..', '.#.....#.', '#...#...#', '#...##..#', '#.......#', '.#.....#.', '..#####..'],
+      hero:   ['...###...', '..#####..', '..#.#.#..', '..#####..', '...###...', '.#######.', '#.#####.#', '..##.##..', '.##...##.'],
+      badges: ['##.....##', '.##...##.', '..##.##..', '...###...', '..#####..', '.##...##.', '.#.....#.', '.##...##.', '..#####..'],
+      review: ['.......##', '.......##', '....##.##', '....##.##', '.##.##.##', '.##.##.##', '.##.##.##', '#########'],
+      account:['...###...', '..#####..', '..#####..', '...###...', '.#######.', '#########', '#########', '#########'],
+      verify: ['........#', '.......##', '......##.', '#....##..', '##..##...', '.####....', '..##.....'],
+      logout: ['####.....', '#........', '#....#...', '#.######.', '#....#...', '#........', '####.....']
+    };
+    function pxIcon(name) {
+      return `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true">${pxRects(PX_ICONS[name] || [], { '#': 'currentColor' })}</svg>`;
+    }
+    function coinSvg(size = 18) {
+      const rows = ['..####..', '.#YYYY#.', '#YYWYYO#', '#YWYYYO#', '#YWYYYO#', '#YYYYOO#', '.#OOOO#.', '..####..'];
+      return `<svg width="${size}" height="${size}" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${pxRects(rows, { '#': '#a65e00', Y: '#ffd447', W: '#fff9c4', O: '#ffa300' })}</svg>`;
+    }
+
+    // ---------- pixel buffer ----------
+    const OUTLINE = '#1c1733';
+    function pbuf(w, h) { return { w, h, p: new Array(w * h).fill(null) }; }
+    function P(b, x, y, c) { x = Math.round(x); y = Math.round(y); if (c && x >= 0 && y >= 0 && x < b.w && y < b.h) b.p[y * b.w + x] = c; }
+    function R(b, x, y, w, h, c) { x = Math.round(x); y = Math.round(y); for (let j = 0; j < Math.round(h); j++) for (let i = 0; i < Math.round(w); i++) P(b, x + i, y + j, c); }
+    function E(b, cx, cy, rx, ry, c, yMax = Infinity, yMin = -Infinity) {
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        if (y > yMax || y < yMin) continue;
+        for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+          const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry;
+          if (dx * dx + dy * dy <= 1) P(b, x, y, c);
+        }
+      }
+    }
+    function RR(b, x, y, w, h, c) { R(b, x + 1, y, w - 2, h, c); R(b, x, y + 1, w, h - 2, c); }
+    function TRI(b, x0, y0, x1, y1, x2, y2, c) {
+      const minX = Math.floor(Math.min(x0, x1, x2)), maxX = Math.ceil(Math.max(x0, x1, x2));
+      const minY = Math.floor(Math.min(y0, y1, y2)), maxY = Math.ceil(Math.max(y0, y1, y2));
+      const s = (ax, ay, bx, by, px, py) => (px - bx) * (ay - by) - (ax - bx) * (py - by);
+      for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
+        const px = x + .5, py = y + .5;
+        const d1 = s(px, py, x0, y0, x1, y1), d2 = s(px, py, x1, y1, x2, y2), d3 = s(px, py, x2, y2, x0, y0);
+        if (!(((d1 < 0) || (d2 < 0) || (d3 < 0)) && ((d1 > 0) || (d2 > 0) || (d3 > 0)))) P(b, x, y, c);
+      }
+    }
+    function outlineBuf(b, col = OUTLINE) {
+      const src = b.p.slice();
+      for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) {
+        if (src[y * b.w + x]) continue;
+        const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+          const xx = x + dx, yy = y + dy;
+          return xx >= 0 && yy >= 0 && xx < b.w && yy < b.h && src[yy * b.w + xx] && src[yy * b.w + xx] !== 'clear';
+        });
+        if (n) b.p[y * b.w + x] = col;
+      }
+    }
+    function bufToUrl(b) {
+      const cv = document.createElement('canvas');
+      cv.width = b.w; cv.height = b.h;
+      const ctx = cv.getContext('2d');
+      const img = ctx.createImageData(b.w, b.h);
+      b.p.forEach((c, i) => {
+        if (!c || c === 'clear') return;
+        const n = parseInt(c.slice(1, 7), 16);
+        img.data[i * 4] = n >> 16; img.data[i * 4 + 1] = (n >> 8) & 255; img.data[i * 4 + 2] = n & 255;
+        img.data[i * 4 + 3] = c.length > 7 ? parseInt(c.slice(7, 9), 16) : 255;
+      });
+      ctx.putImageData(img, 0, 0);
+      return cv.toDataURL('image/png');
+    }
+    const SPRITE_CACHE = new Map();
+    function cached(key, make) {
+      if (!SPRITE_CACHE.has(key)) { if (SPRITE_CACHE.size > 400) SPRITE_CACHE.clear(); SPRITE_CACHE.set(key, make()); }
+      return SPRITE_CACHE.get(key);
+    }
+
+    // ---------- HERO look options ----------
+    const HERO_SKINS = ['#ffdcb5', '#f1c27d', '#e0a86a', '#c68642', '#8d5524'];
+    const HERO_HAIR_COLOURS = ['#2a1d17', '#5a3825', '#8b5a2b', '#d9b45a', '#e6e6e6', '#1e7f9c', '#b0306a', '#e8dcc7'];
+    const HERO_TOP_COLOURS = ['#2f8cff', '#ff4d6d', '#18b26b', '#ffc83d', '#f4f4f4', '#30344a', '#ff86b7', '#8f6bff'];
+    const HERO_SHORTS_COLOURS = ['#26335c', '#1f1f24', '#6b7189', '#b3122e', '#0b6e4f'];
+    const HERO_HAIR_STYLES = ['short', 'spiky', 'curly', 'long', 'bun', 'tudung'];
+    const HERO_HAIR_LABEL = { short: 'Short', spiky: 'Spiky', curly: 'Curly', long: 'Ponytail', bun: 'Bun', tudung: 'Tudung' };
+    const DEFAULT_LOOK = { skin: 1, hair: 'short', hairColour: '#2a1d17', top: '#2f8cff', shorts: '#26335c' };
+    const GOLD = '#ffd447', GOLD_D = '#c9961a';
+
+    // ---------- SHOP CATALOGUE (cosmetic only) ----------
+    // r: c common, r rare, e epic, l legendary. Hero items (except dye and scenes) can be upgraded to 2 and 3 stars.
+    const SHOP_CATS = [
+      { id: 'outfit', label: 'Outfits' }, { id: 'bottoms', label: 'Bottoms' }, { id: 'shoes', label: 'Shoes' },
+      { id: 'hat', label: 'Hats' }, { id: 'face', label: 'Face' }, { id: 'ears', label: 'Headphones' },
+      { id: 'neck', label: 'Neck' }, { id: 'back', label: 'Back' }, { id: 'wrist', label: 'Wrist' },
+      { id: 'aura', label: 'Auras' }, { id: 'trail', label: 'Trails' }, { id: 'dye', label: 'Hair dye' }, { id: 'scene', label: 'Scenes' }
+    ];
+    const SHOP_ITEMS = [
+      { id: 'o_jersey', slot: 'outfit', name: 'Racing Jersey', price: 150, r: 'c', T: '#e0243f', kind: 'stripe' },
+      { id: 'o_hoodie', slot: 'outfit', name: 'Cosy Hoodie', price: 200, r: 'c', T: '#7d7a92', kind: 'hoodie', long: true },
+      { id: 'o_singlet', slot: 'outfit', name: 'Marathon Bib', price: 250, r: 'c', T: '#1d6fe0', kind: 'bib', bare: true },
+      { id: 'o_scrubs', slot: 'outfit', name: 'ED Scrubs Teal', price: 300, r: 'r', T: '#1fa38a', kind: 'scrubs' },
+      { id: 'o_scrubs_navy', slot: 'outfit', name: 'ED Scrubs Navy', price: 300, r: 'r', T: '#24366e', kind: 'scrubs' },
+      { id: 'o_scrubs_wine', slot: 'outfit', name: 'ED Scrubs Wine', price: 300, r: 'r', T: '#7d1f3f', kind: 'scrubs' },
+      { id: 'o_hivis', slot: 'outfit', name: 'Hi-Vis Vest', price: 350, r: 'r', T: '#d9ff2e', kind: 'hivis' },
+      { id: 'o_harimau', slot: 'outfit', name: 'Harimau Jersey', price: 400, r: 'r', T: '#ffd000', kind: 'tiger' },
+      { id: 'o_bajukurung', slot: 'outfit', name: 'Baju Kurung', price: 600, r: 'e', T: '#e85d9e', kind: 'kurung', long: true },
+      { id: 'o_bajumelayu', slot: 'outfit', name: 'Baju Melayu', price: 600, r: 'e', T: '#1e7f9c', kind: 'melayu', long: true },
+      { id: 'o_whitecoat', slot: 'outfit', name: 'White Coat', price: 700, r: 'e', T: '#f2f4f8', kind: 'coat', long: true },
+      { id: 'o_hero', slot: 'outfit', name: 'Super Suit', price: 800, r: 'e', T: '#d8173f', kind: 'super', long: true },
+      { id: 'o_gold', slot: 'outfit', name: 'Golden Kit', price: 2000, r: 'l', T: '#ffc400', kind: 'stripe' },
+      { id: 'b_track', slot: 'bottoms', name: 'Track Pants', price: 150, r: 'c', B: '#26264a', long: true, stripe: '#f4f4f4' },
+      { id: 'b_leggings', slot: 'bottoms', name: 'Leggings', price: 150, r: 'c', B: '#18181c', long: true },
+      { id: 'b_scrubpants', slot: 'bottoms', name: 'Scrub Pants', price: 150, r: 'c', B: '#1fa38a', long: true },
+      { id: 'b_skort', slot: 'bottoms', name: 'Running Skirt', price: 200, r: 'c', B: '#ff86b7', skirt: 'short' },
+      { id: 'b_kain', slot: 'bottoms', name: 'Kain Batik', price: 300, r: 'r', B: '#7a3fb0', skirt: 'long', batik: true },
+      { id: 'b_samping', slot: 'bottoms', name: 'Samping', price: 500, r: 'e', B: '#b8860b', samping: true },
+      { id: 's_neon', slot: 'shoes', name: 'Neon Kicks', price: 200, r: 'c', F: '#5cff3d' },
+      { id: 's_pink', slot: 'shoes', name: 'Bubblegum', price: 200, r: 'c', F: '#ff86b7' },
+      { id: 's_trail', slot: 'shoes', name: 'Trail Shoes', price: 300, r: 'c', F: '#8a5a2b', lace: '#ffa300' },
+      { id: 's_bolt', slot: 'shoes', name: 'Lightning Kicks', price: 1500, r: 'e', F: '#2f8cff', bolt: true },
+      { id: 's_gold', slot: 'shoes', name: 'Gold Kicks', price: 1200, r: 'e', F: '#ffc400' },
+      { id: 's_rocket', slot: 'shoes', name: 'Rocket Boots', price: 2000, r: 'l', F: '#c0c6d6', flame: true },
+      { id: 'h_headband', slot: 'hat', name: 'Sweatband', price: 100, r: 'c', X: '#ff3355' },
+      { id: 'h_cap', slot: 'hat', name: 'Runner Cap', price: 150, r: 'c', X: '#2f8cff' },
+      { id: 'h_beanie', slot: 'hat', name: 'Beanie', price: 200, r: 'c', X: '#8f6bff' },
+      { id: 'h_bucket', slot: 'hat', name: 'Bucket Hat', price: 250, r: 'c', X: '#6fae4c' },
+      { id: 'h_party', slot: 'hat', name: 'Party Hat', price: 250, r: 'r', X: '#ff86b7' },
+      { id: 'h_surgcap', slot: 'hat', name: 'Theatre Cap', price: 300, r: 'r', X: '#3aa0d8' },
+      { id: 'h_songkok', slot: 'hat', name: 'Songkok', price: 300, r: 'r', X: '#16161a' },
+      { id: 'h_crown', slot: 'hat', name: 'Royal Crown', price: 2500, r: 'l', X: GOLD },
+      { id: 'f_glasses', slot: 'face', name: 'Round Glasses', price: 200, r: 'c', X: '#3b2a20' },
+      { id: 'f_shades', slot: 'face', name: 'Shades', price: 250, r: 'c', X: '#151515' },
+      { id: 'f_mask', slot: 'face', name: 'Face Mask', price: 150, r: 'c', X: '#9fd3e6' },
+      { id: 'f_star', slot: 'face', name: 'Star Shades', price: 600, r: 'r', X: '#ff4fa3' },
+      { id: 'e_phones', slot: 'ears', name: 'Headphones', price: 450, r: 'r', X: '#30344a', cup: '#ff4d6d' },
+      { id: 'e_gamer', slot: 'ears', name: 'Glow Headset', price: 900, r: 'e', X: '#1b1b2a', cup: '#39e6ff' },
+      { id: 'n_medal', slot: 'neck', name: 'Finisher Medal', price: 500, r: 'r', X: GOLD },
+      { id: 'n_stetho', slot: 'neck', name: 'Stethoscope', price: 400, r: 'r', X: '#2b2b33' },
+      { id: 'n_scarf', slot: 'neck', name: 'Team Scarf', price: 250, r: 'c', X: '#ff4d6d' },
+      { id: 'k_backpack', slot: 'back', name: 'Backpack', price: 300, r: 'c', X: '#ff8a00' },
+      { id: 'k_cape', slot: 'back', name: 'Hero Cape', price: 1500, r: 'e', X: '#d8173f' },
+      { id: 'k_wings', slot: 'back', name: 'Angel Wings', price: 2500, r: 'l', X: '#ffffff' },
+      { id: 'k_jetpack', slot: 'back', name: 'Jetpack', price: 3000, r: 'l', X: '#9aa3b8' },
+      { id: 'w_watch', slot: 'wrist', name: 'Smart Watch', price: 250, r: 'c', X: '#2b2b33' },
+      { id: 'w_goldwatch', slot: 'wrist', name: 'Gold Watch', price: 800, r: 'e', X: GOLD },
+      { id: 'a_gold', slot: 'aura', name: 'Gold Aura', price: 1000, r: 'e', glow: '#ffd447' },
+      { id: 'a_fire', slot: 'aura', name: 'Fire Aura', price: 1500, r: 'e', glow: '#ff6a2a' },
+      { id: 'a_ice', slot: 'aura', name: 'Ice Aura', price: 1500, r: 'e', glow: '#7fe3ff' },
+      { id: 'a_rainbow', slot: 'aura', name: 'Rainbow Aura', price: 3000, r: 'l', glow: 'rainbow' },
+      { id: 't_sparkle', slot: 'trail', name: 'Sparkles', price: 300, r: 'c', colours: ['#ffd447', '#fff6c8'] },
+      { id: 't_bubbles', slot: 'trail', name: 'Bubbles', price: 300, r: 'c', colours: ['#9fe3ff', '#e8fbff'], round: true },
+      { id: 't_hearts', slot: 'trail', name: 'Hearts', price: 400, r: 'r', colours: ['#ff86b7', '#ff3355'], heart: true },
+      { id: 't_fire', slot: 'trail', name: 'Fire', price: 800, r: 'e', colours: ['#ffa300', '#ff3355', '#ffd447'] },
+      { id: 't_rainbow', slot: 'trail', name: 'Rainbow', price: 1500, r: 'l', colours: ['#ff3355', '#ffa300', '#ffd447', '#18b26b', '#2f8cff', '#8f6bff'] },
+      { id: 'd_pink', slot: 'dye', name: 'Neon Pink', price: 150, r: 'c', H: '#ff4fa3' },
+      { id: 'd_blue', slot: 'dye', name: 'Electric Blue', price: 150, r: 'c', H: '#2fb8ff' },
+      { id: 'd_silver', slot: 'dye', name: 'Silver Fox', price: 150, r: 'c', H: '#c9cfe0' },
+      { id: 'd_fire', slot: 'dye', name: 'Fire Red', price: 250, r: 'r', H: '#ff3b1f' },
+      { id: 'sc_klcc', slot: 'scene', name: 'KLCC Night', price: 500, r: 'r' },
+      { id: 'sc_putra', slot: 'scene', name: 'Putrajaya Bridge', price: 800, r: 'e' },
+      { id: 'sc_beach', slot: 'scene', name: 'Beach Run', price: 800, r: 'e' },
+      { id: 'sc_forest', slot: 'scene', name: 'Rainforest Trail', price: 1000, r: 'e' },
+      { id: 'sc_snow', slot: 'scene', name: 'Snow Day', price: 1200, r: 'l' }
+    ];
+    const SHOP_BY_ID = Object.fromEntries(SHOP_ITEMS.map(i => [i.id, i]));
+    const RARITY = { c: ['Common', ''], r: ['Rare', 'rare'], e: ['Epic', 'epic'], l: ['Legend', 'legend'] };
+    const NO_STARS = ['dye', 'scene'];
+    const starCost = (it, lvl) => lvl === 2 ? it.price : it.price * 2;
+
+    // ---------- HERO drawing ----------
+    const HERO_W = 32, HERO_H = 44, HY = 4; // HY = headroom for tall hats
+    function sparkle(b, x, y) { P(b, x, y, '#ffffff'); P(b, x - 1, y, '#fff3a6'); P(b, x + 1, y, '#fff3a6'); P(b, x, y - 1, '#fff3a6'); P(b, x, y + 1, '#fff3a6'); }
+    const SLOT_ANCHOR = { outfit: [13, 22], bottoms: [11, 29], shoes: [13, 37], hat: [21, 3], face: [22, 11], ears: [7, 9], neck: [17, 24], back: [4, 20], wrist: [6, 26], aura: [26, 16], trail: [3, 34] };
+
+    function drawHero(b, ox, look, eq, lv, f) {
+      look = Object.assign({}, DEFAULT_LOOK, look || {});
+      const it = s => (eq[s] && SHOP_BY_ID[eq[s]]) || null;
+      const L = (s) => lv[s] || 1;
+      const bob = [0, -1, 0, -1][f], liftL = [2, 0, 0, 0][f], liftR = [0, 0, 2, 0][f];
+      const armL = [1, 0, -2, 0][f], armR = [-2, 0, 1, 0][f];
+      const y = v => v + HY + bob, X = v => ox + v;
+      const skin = HERO_SKINS[look.skin] || HERO_SKINS[1], skS = shade(skin, -.16), skH = shade(skin, .25);
+      const o = it('outfit'), bt = it('bottoms'), sh = it('shoes'), hat = it('hat'), face = it('face'), ears = it('ears');
+      const neck = it('neck'), back = it('back'), wrist = it('wrist'), dye = it('dye');
+      const top = o ? o.T : look.top, topS = shade(top, -.25), topH = shade(top, .22);
+      const bot = bt ? bt.B : look.shorts, botS = shade(bot, -.25);
+      const hairC = dye ? dye.H : look.hairColour, hairS = shade(hairC, -.3), hairH = shade(hairC, .3);
+      const shoeC = sh ? sh.F : '#f4f4f4', shoeS = shade(shoeC, -.25);
+
+      // --- back layer ---
+      if (back) {
+        const t2 = L('back') >= 2, c = back.X, cS = shade(c, -.25);
+        if (back.id === 'k_backpack') { RR(b, X(7), y(19), 18, 9, c); R(b, X(7), y(25), 18, 1, cS); if (t2) R(b, X(7), y(21), 18, 1, GOLD); }
+        if (back.id === 'k_cape') {
+          const fl = [0, 1, 0, 2][f];
+          R(b, X(8), y(19), 16, 4, c); R(b, X(6), y(22), 20, 8, c); R(b, X(5 - fl), y(30), 22 + fl, 3, c); R(b, X(5 - fl), y(32), 22 + fl, 1, cS);
+          if (t2) R(b, X(5 - fl), y(32), 22 + fl, 1, GOLD);
+        }
+        if (back.id === 'k_wings') {
+          const fl = [0, -2, 0, -2][f], wc = t2 ? '#fff6d0' : c, ws = shade(wc, -.12);
+          E(b, X(4), y(20 + fl), 5, 7, wc); E(b, X(28), y(20 + fl), 5, 7, wc);
+          for (let i = 0; i < 3; i++) { R(b, X(1 + i), y(22 + fl + i * 2), 4, 1, ws); R(b, X(27 - i), y(22 + fl + i * 2), 4, 1, ws); }
+          if (t2) { P(b, X(1), y(15 + fl), GOLD); P(b, X(30), y(15 + fl), GOLD); }
+        }
+        if (back.id === 'k_jetpack') {
+          RR(b, X(6), y(18), 5, 11, c); RR(b, X(21), y(18), 5, 11, c); R(b, X(6), y(20), 5, 1, t2 ? GOLD : cS); R(b, X(21), y(20), 5, 1, t2 ? GOLD : cS);
+          const fc = f % 2 ? '#ffd447' : '#ff6a2a';
+          R(b, X(7), y(29), 3, 2, fc); R(b, X(22), y(29), 3, 2, fc); P(b, X(8), y(31 + f % 2), '#ff3355'); P(b, X(23), y(31 + f % 2), '#ff3355');
+        }
+      }
+
+      // --- legs and shoes ---
+      const longLeg = bt && (bt.long || bt.skirt === 'long');
+      const legC = bt && bt.long ? bot : skin, legS = bt && bt.long ? botS : skS;
+      const legTop = y(31);
+      [[11, liftL], [17, liftR]].forEach(([lx, lift]) => {
+        const bottom = 36 + HY - lift; // feet planted relative to the ground, not the bob
+        R(b, X(lx), legTop, 4, bottom - legTop, legC);
+        R(b, X(lx + 3), legTop, 1, bottom - legTop, legS);
+        if (bt && bt.stripe) R(b, X(lx), legTop, 1, bottom - legTop, bt.stripe);
+        if (bt && bt.long && L('bottoms') >= 2) R(b, X(lx), legTop, 1, bottom - legTop, GOLD);
+        const sx = lx - 1;
+        RR(b, X(sx), bottom, 6, 3, shoeC);
+        R(b, X(sx), bottom + 2, 6, 1, L('shoes') >= 2 ? GOLD : '#d8d8e0');
+        R(b, X(sx + 4), bottom, 2, 2, shoeS);
+        P(b, X(sx + 2), bottom, sh && sh.lace ? sh.lace : '#ffffff');
+        if (sh && sh.bolt) { P(b, X(sx + 1), bottom + 1, '#ffd447'); P(b, X(sx + 2), bottom + 1, '#ffd447'); P(b, X(sx + 3), bottom, '#ffd447'); }
+        if (sh && sh.flame) { const fc = (f + lx) % 2 ? '#ffd447' : '#ff6a2a'; R(b, X(sx + 1), bottom + 3, 4, 1, fc); P(b, X(sx + 2), bottom + 4, '#ff3355'); }
+      });
+
+      // --- bottoms ---
+      if (bt && bt.skirt === 'long') {
+        R(b, X(9), y(27), 14, 9 - bob, bot); R(b, X(20), y(27), 3, 9 - bob, botS);
+        if (bt.batik) for (let i = 0; i < 4; i++) { P(b, X(11 + i * 3), y(30 + (i % 2) * 3), '#ffd447'); P(b, X(12 + i * 3), y(29 + (i % 2) * 3), '#ff86b7'); }
+        if (L('bottoms') >= 2) R(b, X(9), y(35) - bob, 14, 1, GOLD);
+      } else if (bt && bt.skirt === 'short') {
+        R(b, X(10), y(27), 12, 2, bot); R(b, X(9), y(29), 14, 3, bot); R(b, X(9), y(31), 14, 1, botS);
+        if (L('bottoms') >= 2) R(b, X(9), y(31), 14, 1, GOLD);
+      } else {
+        R(b, X(10), y(27), 12, 3, bot); R(b, X(10), y(30), 5, 1, bot); R(b, X(17), y(30), 5, 1, bot); R(b, X(20), y(27), 2, 4, botS);
+        if (bt && bt.samping) { R(b, X(9), y(26), 14, 4, bt.B); for (let i = 0; i < 7; i++) P(b, X(10 + i * 2), y(27 + i % 2), '#ffe7a0'); R(b, X(9), y(29), 14, 1, '#7a5a10'); }
+        if (!bt && L('outfit') >= 3) { /* nothing */ }
+      }
+
+      // --- torso + outfit ---
+      const kind = o ? o.kind : 'tee';
+      const coatLong = kind === 'coat' || kind === 'kurung';
+      RR(b, X(10), y(19), 12, coatLong ? 12 : 9, top);
+      R(b, X(20), y(20), 2, coatLong ? 10 : 7, topS);
+      R(b, X(11), y(20), 1, 5, topH);
+      R(b, X(14), y(18), 4, 2, skS); // neck
+      if (kind === 'tee') { P(b, X(15), y(19), skS); P(b, X(16), y(19), skS); }
+      if (kind === 'stripe') { R(b, X(10), y(22), 12, 2, L('outfit') >= 2 ? GOLD : '#ffffff'); R(b, X(15), y(19), 2, 1, '#ffffff'); }
+      if (kind === 'hoodie') { R(b, X(10), y(18), 12, 2, topS); R(b, X(12), y(24), 8, 2, topS); P(b, X(14), y(20), '#ffffff'); P(b, X(17), y(20), '#ffffff'); P(b, X(14), y(21), '#ffffff'); P(b, X(17), y(21), '#ffffff'); }
+      if (kind === 'bib') { RR(b, X(12), y(21), 8, 5, '#ffffff'); R(b, X(14), y(22), 1, 3, '#222'); R(b, X(16), y(22), 2, 1, '#222'); R(b, X(17), y(23), 1, 2, '#222'); R(b, X(16), y(24), 1, 1, '#222'); }
+      if (kind === 'scrubs') { TRI(b, X(13), y(19), X(19), y(19), X(16), y(23), skS); R(b, X(12), y(23), 3, 2, topH); P(b, X(13), y(22), '#2f8cff'); }
+      if (kind === 'hivis') { R(b, X(10), y(22), 12, 1, '#c9cfe0'); R(b, X(10), y(25), 12, 1, '#c9cfe0'); R(b, X(15), y(19), 2, 8, '#ff8a00'); }
+      if (kind === 'tiger') { for (let i = 0; i < 4; i++) { P(b, X(11 + i * 3), y(21 + i % 2), '#1b1b1b'); P(b, X(12 + i * 3), y(22 + i % 2), '#1b1b1b'); P(b, X(11 + i * 3), y(25 - i % 2), '#1b1b1b'); } }
+      if (kind === 'kurung') { for (let i = 0; i < 5; i++) { P(b, X(11 + i * 2), y(23 + (i % 2) * 3), '#fff3a6'); P(b, X(12 + i * 2), y(25 + (i % 2) * 2), '#ffffff'); } R(b, X(14), y(19), 4, 1, topS); }
+      if (kind === 'melayu') { R(b, X(13), y(19), 6, 1, topS); P(b, X(16), y(21), GOLD); P(b, X(16), y(23), GOLD); P(b, X(16), y(25), GOLD); }
+      if (kind === 'coat') { R(b, X(15), y(19), 2, 12, '#cfd6e2'); TRI(b, X(13), y(19), X(19), y(19), X(16), y(23), '#7aa7d9'); R(b, X(11), y(26), 3, 2, '#cfd6e2'); R(b, X(18), y(26), 3, 2, '#cfd6e2'); P(b, X(19), y(21), '#2f8cff'); }
+      if (kind === 'super') { TRI(b, X(16), y(20), X(20), y(23), X(16), y(26), '#ffd447'); TRI(b, X(16), y(20), X(12), y(23), X(16), y(26), '#ffd447'); P(b, X(16), y(23), '#d8173f'); R(b, X(10), y(26), 12, 1, '#ffd447'); }
+      if (o && L('outfit') >= 2 && kind !== 'stripe') R(b, X(10), y(coatLong ? 30 : 27), 12, 1, GOLD);
+      // straps of back items show on the chest
+      if (back && back.id === 'k_backpack') { R(b, X(11), y(19), 1, 8, shade(back.X, -.25)); R(b, X(20), y(19), 1, 8, shade(back.X, -.25)); }
+      if (back && back.id === 'k_cape') { P(b, X(11), y(19), GOLD); P(b, X(20), y(19), GOLD); }
+
+      // --- arms ---
+      const sleeve = o && o.bare ? skin : top, sleeveLen = o && o.long ? 6 : 3;
+      [[7, armL], [22, armR]].forEach(([ax, sw]) => {
+        R(b, X(ax), y(19 + sw), 3, 7, skin);
+        R(b, X(ax), y(19 + sw), 3, sleeveLen, sleeve);
+        R(b, X(ax + 2), y(19 + sw), 1, sleeveLen, o && o.bare ? skS : topS);
+        R(b, X(ax), y(25 + sw), 3, 2, skS);
+      });
+      if (wrist) { const wc = wrist.X, t2 = L('wrist') >= 2; R(b, X(7), y(24 + armL), 3, 1, wc); P(b, X(8), y(24 + armL), t2 ? '#7fe3ff' : (wrist.id === 'w_goldwatch' ? '#fff3a6' : '#39e6ff')); }
+
+      // --- neck items ---
+      if (neck) {
+        const t2 = L('neck') >= 2;
+        if (neck.id === 'n_medal') { P(b, X(13), y(19), '#2f8cff'); P(b, X(14), y(20), '#2f8cff'); P(b, X(18), y(19), '#ff3355'); P(b, X(17), y(20), '#ff3355'); R(b, X(15), y(21), 2, 1, '#ff3355'); E(b, X(16), y(23.5), 2, 2, t2 ? '#fff3a6' : GOLD); P(b, X(16), y(23), '#ffffff'); }
+        if (neck.id === 'n_stetho') { const c = t2 ? GOLD : neck.X; R(b, X(12), y(19), 1, 4, c); R(b, X(19), y(19), 1, 4, c); P(b, X(13), y(23), c); P(b, X(18), y(23), c); R(b, X(14), y(24), 4, 1, c); E(b, X(16), y(26), 1.6, 1.6, '#c9cfe0'); }
+        if (neck.id === 'n_scarf') { const c = neck.X; R(b, X(11), y(18), 10, 2, c); R(b, X(18), y(20), 2, 5, c); R(b, X(11), y(19), 10, 1, t2 ? GOLD : shade(c, -.25)); }
+      }
+
+      // --- head ---
+      const tudung = look.hair === 'tudung';
+      if (tudung) {
+        E(b, X(16), y(10.5), 9.5, 9, hairC); R(b, X(8), y(16), 16, 5, hairC); R(b, X(8), y(20), 16, 1, hairS);
+        E(b, X(16), y(11.5), 6.2, 6, skin);
+        P(b, X(22), y(17), GOLD);
+      } else {
+        E(b, X(16), y(10.5), 7.5, 7, skin);
+        R(b, X(22), y(8), 1, 6, skS);
+        P(b, X(8), y(11), skin); P(b, X(24), y(11), skS);
+      }
+      // face
+      R(b, X(12), y(10), 2, 3, '#2a2140'); R(b, X(18), y(10), 2, 3, '#2a2140');
+      P(b, X(12), y(10), '#ffffff'); P(b, X(18), y(10), '#ffffff');
+      P(b, X(15), y(15), '#b5354b'); P(b, X(16), y(15), '#b5354b'); P(b, X(14), y(14), '#b5354b'); P(b, X(17), y(14), '#b5354b');
+      P(b, X(10), y(13), '#ff8fa3'); P(b, X(21), y(13), '#ff8fa3');
+      // hair
+      if (!tudung) {
+        const hs = look.hair;
+        if (hs === 'curly') {
+          [[9, 9], [10, 6], [13, 4], [16, 3.4], [19, 4], [22, 6], [23, 9]].forEach(([cx, cy]) => E(b, X(cx), y(cy), 2.8, 2.8, hairC));
+          E(b, X(16), y(7), 7, 3.5, hairC); [[12, 5], [17, 4], [21, 7]].forEach(([cx, cy]) => P(b, X(cx), y(cy), hairH));
+        } else {
+          E(b, X(16), y(8.2), 8.3, 6.2, hairC, y(8));
+          R(b, X(8), y(8), 2, 4, hairC); R(b, X(22), y(8), 2, 4, hairC);
+          [11, 12, 14, 15, 18, 19].forEach(fx => P(b, X(fx), y(9), hairC));
+          R(b, X(11), y(4), 5, 1, hairH);
+          if (hs === 'spiky') { [10, 14, 18, 22].forEach(sx => { TRI(b, X(sx - 2), y(4), X(sx + 2), y(4), X(sx), y(-1), hairC); }); P(b, X(14), y(1), hairH); }
+          if (hs === 'long') { E(b, X(25), y(14), 2.6, 5.5, hairC); P(b, X(24), y(9), '#ff3355'); R(b, X(26), y(12), 1, 6, hairS); }
+          if (hs === 'bun') { E(b, X(16), y(1.5), 3.6, 2.6, hairC); R(b, X(13), y(3), 6, 1, '#ff86b7'); }
+        }
+      }
+      // face items
+      if (face) {
+        const t2 = L('face') >= 2, fr = t2 ? GOLD : face.X;
+        if (face.id === 'f_glasses') { [[11, 9], [17, 9]].forEach(([gx, gy]) => { R(b, X(gx), y(gy), 4, 1, fr); R(b, X(gx), y(gy + 4), 4, 1, fr); R(b, X(gx), y(gy), 1, 5, fr); R(b, X(gx + 3), y(gy), 1, 5, fr); }); R(b, X(15), y(10), 2, 1, fr); }
+        if (face.id === 'f_shades') { R(b, X(10), y(10), 5, 3, '#151515'); R(b, X(17), y(10), 5, 3, '#151515'); R(b, X(15), y(10), 2, 1, fr); P(b, X(11), y(10), '#8fd3ff'); P(b, X(18), y(10), '#8fd3ff'); if (t2) { R(b, X(10), y(9), 5, 1, GOLD); R(b, X(17), y(9), 5, 1, GOLD); } }
+        if (face.id === 'f_star') { [[12.5, 11], [18.5, 11]].forEach(([cx, cy]) => { TRI(b, X(cx - 3), y(cy - 1), X(cx + 3), y(cy - 1), X(cx), y(cy + 3), face.X); TRI(b, X(cx), y(cy - 4), X(cx - 2), y(cy + 1), X(cx + 2), y(cy + 1), face.X); }); P(b, X(15.5), y(10), fr); }
+        if (face.id === 'f_mask') { RR(b, X(10), y(12), 12, 5, face.X); R(b, X(10), y(14), 12, 1, shade(face.X, -.15)); R(b, X(8), y(12), 2, 1, '#ffffff'); R(b, X(22), y(12), 2, 1, '#ffffff'); if (t2) P(b, X(16), y(13), GOLD); }
+      }
+      // hats
+      if (hat) {
+        const c = hat.X, cS = shade(c, -.25), t2 = L('hat') >= 2;
+        if (hat.id === 'h_headband') { R(b, X(8), y(6), 16, 2, c); R(b, X(6), y(7), 2, 3, c); R(b, X(8), y(7), 16, 1, t2 ? GOLD : cS); }
+        if (hat.id === 'h_cap') { E(b, X(16), y(6), 8.4, 5, c, y(6)); R(b, X(8), y(6), 17, 2, c); R(b, X(16), y(7), 11, 1, cS); P(b, X(15), y(3), t2 ? GOLD : '#ffffff'); P(b, X(16), y(3), t2 ? GOLD : '#ffffff'); }
+        if (hat.id === 'h_beanie') { E(b, X(16), y(6.5), 8.6, 6, c, y(6)); R(b, X(8), y(5), 16, 3, shade(c, .25)); E(b, X(16), y(0), 2.2, 2.2, t2 ? GOLD : '#ffffff'); }
+        if (hat.id === 'h_bucket') { E(b, X(16), y(5.5), 7.5, 4.5, c, y(6)); R(b, X(5), y(6), 22, 2, c); R(b, X(9), y(4), 14, 1, t2 ? GOLD : cS); }
+        if (hat.id === 'h_party') { TRI(b, X(11), y(5), X(21), y(5), X(16), y(-4), c); P(b, X(15), y(1), '#ffffff'); P(b, X(17), y(3), '#ffffff'); P(b, X(14), y(4), '#ffd447'); E(b, X(16), y(-4), 1.6, 1.6, t2 ? GOLD : '#ffd447'); }
+        if (hat.id === 'h_surgcap') { E(b, X(16), y(6), 8.6, 5.5, c, y(7)); for (let i = 0; i < 6; i++) P(b, X(10 + i * 2.4), y(3 + (i % 2) * 2), '#ffffff'); R(b, X(8), y(7), 16, 1, t2 ? GOLD : cS); }
+        if (hat.id === 'h_songkok') { R(b, X(9), y(0), 14, 7, c); R(b, X(9), y(0), 14, 1, '#3a3a44'); R(b, X(9), y(6), 14, 1, t2 ? GOLD : '#2a2a30'); }
+        if (hat.id === 'h_crown') { R(b, X(10), y(2), 12, 4, GOLD); [10, 13, 16, 19, 21].forEach(px => R(b, X(px), y(0), 1, 2, GOLD)); R(b, X(10), y(5), 12, 1, GOLD_D); P(b, X(13), y(3), '#ff3355'); P(b, X(16), y(3), '#2f8cff'); P(b, X(19), y(3), '#18b26b'); }
+      }
+      if (ears) { const c = ears.X, cup = L('ears') >= 2 ? GOLD : ears.cup; R(b, X(9), y(1), 14, 2, c); R(b, X(7), y(3), 2, 6, c); R(b, X(23), y(3), 2, 6, c); RR(b, X(6), y(8), 4, 6, cup); RR(b, X(22), y(8), 4, 6, cup); }
+    }
+
+    function heroLevels(owned) {
+      const lv = {};
+      (owned || []).forEach(id => { const m = /^(.+)@([23])$/.exec(id); if (m && SHOP_BY_ID[m[1]]) { const s = SHOP_BY_ID[m[1]].slot; lv[m[1]] = Math.max(lv[m[1]] || 1, Number(m[2])); } });
+      return lv;
+    }
+    // Sprite sheet: 4 frames side by side. Returns { url, fw, fh, frames }
+    function heroSheet(look, equipped = {}, owned = []) {
+      const lvById = heroLevels(owned);
+      const lv = {}; Object.entries(equipped || {}).forEach(([slot, id]) => { lv[slot] = lvById[id] || 1; });
+      const key = 'h' + JSON.stringify([look, equipped, lv]);
+      return cached(key, () => {
+        const b = pbuf(HERO_W * 4, HERO_H);
+        for (let f = 0; f < 4; f++) {
+          const fb = pbuf(HERO_W, HERO_H);
+          drawHero(fb, 0, look, equipped || {}, lv, f);
+          outlineBuf(fb);
+          // 3-star items twinkle
+          if (f % 2 === 0) Object.entries(lv).forEach(([slot, l]) => { if (l >= 3 && SLOT_ANCHOR[slot]) { const [ax, ay] = SLOT_ANCHOR[slot]; sparkle(fb, ax + (f ? 1 : 0), ay + HY - 2); } });
+          fb.p.forEach((c, i) => { if (c) b.p[(Math.floor(i / HERO_W)) * b.w + f * HERO_W + (i % HERO_W)] = c; });
+        }
+        return { url: bufToUrl(b), fw: HERO_W, fh: HERO_H, frames: 4 };
+      });
+    }
+
+    // ---------- TEAM PETS ----------
+    const PET_STAGES = [
+      { km: 0, name: 'Baby', scale: .62 }, { km: 50, name: 'Junior', scale: .74 }, { km: 150, name: 'Pro', scale: .86 },
+      { km: 300, name: 'Champion', scale: .94 }, { km: 500, name: 'Legend', scale: 1 }
+    ];
+    const PET_ITEMS = [
+      { id: 'p_cap', slot: 'hat', name: 'Team Cap', price: 600, r: 'c', X: '#2f8cff' },
+      { id: 'p_bow', slot: 'hat', name: 'Big Bow', price: 600, r: 'c', X: '#ff3355' },
+      { id: 'p_party', slot: 'hat', name: 'Party Hat', price: 600, r: 'c', X: '#ff86b7' },
+      { id: 'p_songkok', slot: 'hat', name: 'Songkok', price: 800, r: 'r', X: '#16161a' },
+      { id: 'p_crown', slot: 'hat', name: 'Royal Crown', price: 4000, r: 'l', X: GOLD },
+      { id: 'p_glasses', slot: 'gear', name: 'Cool Shades', price: 700, r: 'c', X: '#151515' },
+      { id: 'p_scarf', slot: 'gear', name: 'Cosy Scarf', price: 700, r: 'c', X: '#ff4d6d' },
+      { id: 'p_bowtie', slot: 'gear', name: 'Bow Tie', price: 700, r: 'c', X: '#8f6bff' },
+      { id: 'p_cape', slot: 'gear', name: 'Pet Cape', price: 1500, r: 'r', X: '#d8173f' },
+      { id: 'p_wings', slot: 'gear', name: 'Pet Wings', price: 3000, r: 'l', X: '#ffffff' },
+      { id: 'p_neon', slot: 'skin', name: 'Neon Skin', price: 1500, r: 'r', ramp: ['#0a3d1f', '#16a34a', '#5cff3d', '#d9ffcc'] },
+      { id: 'p_ice', slot: 'skin', name: 'Ice Skin', price: 1500, r: 'r', ramp: ['#1b3a5c', '#4f9fd6', '#a8e4ff', '#f2fcff'] },
+      { id: 'p_shadow', slot: 'skin', name: 'Shadow Skin', price: 1500, r: 'r', ramp: ['#0d0b17', '#2b2540', '#4c4266', '#8a7fb0'] },
+      { id: 'p_gold', slot: 'skin', name: 'Golden Skin', price: 3000, r: 'e', ramp: ['#5c3d00', '#b8860b', '#ffc400', '#fff1a6'] },
+      { id: 'p_galaxy', slot: 'skin', name: 'Galaxy Skin', price: 5000, r: 'l', ramp: ['#160b3a', '#4b2a9a', '#c04fd6', '#9fe3ff'] }
+    ];
+    const PET_ITEM_BY_ID = Object.fromEntries(PET_ITEMS.map(i => [i.id, i]));
+    const PET_W = 32, PET_H = 36, PY = 4;
+    // anchors (unscaled): eye, neck, back, head-top
+    const PET_DEFS = {
+      Tortoise: { eye: [28, 19], neck: [24, 23], back: [14, 14], head: [26, 16] },
+      Rabbit: { eye: [24, 15], neck: [20, 20], back: [11, 18], head: [21, 10] },
+      Flamingo: { eye: [21, 5], neck: [20, 9], back: [12, 14], head: [21, 2] },
+      Dolphin: { eye: [23, 20], neck: [21, 23], back: [15, 16], head: [21, 16] }
+    };
+    function petStage(km) { let idx = 0; PET_STAGES.forEach((s, i) => { if (km >= s.km) idx = i; }); return idx; }
+
+    function drawPet(b, team, stage, f, gear) {
+      const s = PET_STAGES[stage].scale;
+      const T = (x, yy) => [16 + (x - 16) * s, PY + 33 - (33 - yy) * s];
+      const e = (x, yy, rx, ry, c, yMax) => { const [a, c2] = T(x, yy); E(b, a, c2, rx * s, ry * s, c, yMax === undefined ? Infinity : T(0, yMax)[1]); };
+      const r = (x, yy, w, h, c) => { const [a, c2] = T(x, yy); R(b, a, c2, Math.max(1, w * s), Math.max(1, h * s), c); };
+      const tri = (x0, y0, x1, y1, x2, y2, c) => { const p0 = T(x0, y0), p1 = T(x1, y1), p2 = T(x2, y2); TRI(b, p0[0], p0[1], p1[0], p1[1], p2[0], p2[1], c); };
+      const p = (x, yy, c) => { const [a, c2] = T(x, yy); P(b, a, c2, c); };
+      const hop = [0, -2, -3, -1][f];
+      const H = (x, yy) => [x, yy + hop];
+      const def = PET_DEFS[team];
+      const capeOrWings = gear && (gear.id === 'p_cape' || gear.id === 'p_wings');
+      if (gear && gear.id === 'p_wings') { const fl = f % 2 ? -2 : 0; const [bx, by] = H(...def.back); e(bx - 3, by + fl, 5, 3.5, '#ffffff'); e(bx + 2, by - 1 + fl, 4, 3, '#f1f1ff'); }
+      if (gear && gear.id === 'p_cape') { const [bx, by] = H(...def.back); r(bx - 7, by + 1, 10, 6, gear.X); r(bx - 8, by + 6, 6, 2, shade(gear.X, -.25)); }
+
+      if (team === 'Tortoise') {
+        const sk = '#8fd06b', skS = '#5e9e45', sh = '#1f9d55', shL = '#43c977', rim = stage >= 4 ? GOLD : '#7a4a1a';
+        const lg = [[8, 2], [12, 0], [18, 2], [22, 0]];
+        lg.forEach(([lx, a], i) => r(lx, 27 + ((f + i) % 2 ? -1 : 0) + hop * 0, 3, 5, skS));
+        e(26, 21 + hop, 4.6, 4, sk); r(22, 20 + hop, 4, 5, sk);
+        p(28, 19 + hop, '#1b1b1b'); p(28, 18 + hop, '#ffffff'); p(30, 22 + hop, '#5e3a2a');
+        e(14, 23 + hop, 10.5, 8.5, sh, 24 + hop);
+        r(3, 24 + hop, 22, 3, rim);
+        [[9, 18], [14, 15.5], [19, 18], [12, 21], [17, 21]].forEach(([hx, hy]) => e(hx, hy + hop, 2.2, 1.6, shL));
+        r(2, 25 + hop, 2, 1, sk);
+        if (stage >= 2) r(22, 17 + hop, 7, 1, '#ff3355');
+        if (stage >= 3) [7, 12, 17].forEach(sx => tri(sx - 2, 16 + hop - (sx === 12 ? 2 : 0), sx + 2, 16 + hop - (sx === 12 ? 2 : 0), sx, 11 + hop - (sx === 12 ? 2 : 0), stage >= 4 ? GOLD : '#d9f2c9'));
+      }
+      if (team === 'Rabbit') {
+        const fur = '#ffa94d', furS = '#e07b1f', inner = '#ff86b7', wh = '#fff5ea';
+        const earL = 9 + stage;
+        e(10, 31, 3, 1.5, furS); e(19, 31, 3, 1.5, furS);
+        e(14, 24 + hop, 8, 6.5, fur); e(17, 26 + hop, 4, 3.5, wh); e(6, 22 + hop, 2.6, 2.6, wh);
+        r(18, 12 - earL + hop, 3, earL + 2, fur); r(22, 13 - earL + hop, 3, earL + 1, fur);
+        r(19, 13 - earL + hop, 1, earL - 1, inner); r(23, 14 - earL + hop, 1, earL - 2, inner);
+        e(22, 16 + hop, 6.5, 5.5, fur); e(24.5, 18 + hop, 3, 2, wh);
+        p(24, 15 + hop, '#1b1b1b'); p(24, 14 + hop, '#ffffff'); p(28, 17 + hop, inner);
+        if (stage >= 3) { p(12, 22 + hop, '#ffd447'); p(13, 23 + hop, '#ffd447'); p(12, 24 + hop, '#ffd447'); }
+        if (stage >= 4) { r(18, 12 - earL + hop, 3, 1, GOLD); r(22, 13 - earL + hop, 3, 1, GOLD); }
+      }
+      if (team === 'Flamingo') {
+        const pk = '#ff86b7', pkS = '#e0367f', leg = '#ff9ec2';
+        const bend = f % 2;
+        r(14, 21 + hop, 1, 12 - hop, leg); r(17, 21 + hop, 1, bend ? 6 : 12 - hop, leg);
+        if (bend) r(17, 26 + hop, 3, 1, leg);
+        r(13, 32, 3, 1, pkS); if (!bend) r(16, 32, 3, 1, pkS);
+        e(15, 18 + hop, 7.5, 4.8, pk); e(13, 17 + hop, 5, 3, pkS);
+        r(19, 8 + hop, 2, 9, pk); r(20, 6 + hop, 2, 3, pk);
+        e(21, 5 + hop, 3.2, 2.8, pk); r(23, 5 + hop, 3, 2, '#2a2a2a'); r(23, 5 + hop, 1, 1, '#ffffff');
+        p(21, 4 + hop, '#1b1b1b');
+        if (stage >= 3) { p(19, 1 + hop, pkS); p(20, 0 + hop, pkS); p(21, 1 + hop, pkS); }
+        if (stage >= 4) { r(8, 16 + hop, 4, 2, GOLD); }
+      }
+      if (team === 'Dolphin') {
+        const bl = '#3fa9ff', blS = '#1d6fe0', bel = '#d6f1ff';
+        const tl = f % 2 ? -1 : 1;
+        tri(2, 18 + tl + hop, 7, 21 + hop, 2, 25 - tl + hop, blS);
+        e(16, 22 + hop, 11.5, 5.6, bl); e(17, 24.5 + hop, 8.5, 2.6, bel);
+        tri(13, 17 + hop, 19, 17 + hop, 14 + (stage >= 3 ? -2 : 0), 11 + hop - (stage >= 3 ? 3 : 0), stage >= 4 ? GOLD : blS);
+        r(26, 22 + hop, 4, 2, bl); p(23, 20 + hop, '#1b1b1b'); p(23, 19 + hop, '#ffffff'); p(28, 23 + hop, blS);
+        e(16, 27 + hop, 2.6, 1.6, blS);
+        r(5, 31, 22, 1, '#7fd0ff'); if (f % 2) { p(8, 30, '#d6f1ff'); p(24, 30, '#d6f1ff'); }
+      }
+      // gear on top
+      if (gear && !capeOrWings) {
+        const [ex, ey] = H(...def.eye), [nx, ny] = H(...def.neck);
+        if (gear.id === 'p_glasses') { r(ex - 2, ey - 1, 4, 2, '#151515'); r(ex - 4, ey - 1, 2, 1, '#151515'); p(ex - 1, ey - 1, '#8fd3ff'); }
+        if (gear.id === 'p_scarf') { r(nx - 3, ny - 1, 6, 2, gear.X); r(nx - 3, ny + 1, 2, 4, gear.X); r(nx - 3, ny, 6, 1, shade(gear.X, -.25)); }
+        if (gear.id === 'p_bowtie') { tri(nx - 3, ny - 1, nx - 3, ny + 2, nx, ny + .5, gear.X); tri(nx + 3, ny - 1, nx + 3, ny + 2, nx, ny + .5, gear.X); p(nx, ny, shade(gear.X, -.3)); }
+      }
+    }
+    function petHat(b, team, stage, hatId, f) {
+      const hat = hatId && PET_ITEM_BY_ID[hatId];
+      if (!hat) return;
+      const s = PET_STAGES[stage].scale, hop = [0, -2, -3, -1][f];
+      const [hx, hy] = PET_DEFS[team].head;
+      const cx = 16 + (hx - 16) * s, cy = PY + 33 - (33 - (hy + hop)) * s;
+      const c = hat.X;
+      if (hatId === 'p_cap') { E(b, cx, cy, 4, 2.6, c, cy); R(b, cx, cy - 1, 6, 2, c); }
+      if (hatId === 'p_bow') { TRI(b, cx - 4, cy - 3, cx - 4, cy + 1, cx, cy - 1, c); TRI(b, cx + 4, cy - 3, cx + 4, cy + 1, cx, cy - 1, c); P(b, cx, cy - 1, shade(c, -.3)); }
+      if (hatId === 'p_party') { TRI(b, cx - 3, cy, cx + 3, cy, cx, cy - 7, c); P(b, cx - 1, cy - 2, '#ffffff'); E(b, cx, cy - 7, 1.3, 1.3, '#ffd447'); }
+      if (hatId === 'p_songkok') { R(b, cx - 3, cy - 4, 7, 4, c); R(b, cx - 3, cy - 1, 7, 1, '#3a3a44'); }
+      if (hatId === 'p_crown') { R(b, cx - 3, cy - 3, 7, 3, GOLD); [-3, 0, 3].forEach(dx => P(b, cx + dx, cy - 4, GOLD)); P(b, cx, cy - 2, '#ff3355'); }
+    }
+    function applyRamp(b, ramp) {
+      const keep = new Set(['#1b1b1b', '#ffffff', OUTLINE]);
+      b.p = b.p.map(c => {
+        if (!c || keep.has(c)) return c;
+        const n = parseInt(c.slice(1, 7), 16), l = (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255;
+        return ramp[Math.min(3, Math.floor(l * 4))];
+      });
+    }
+    function petSheet(team, opts = {}) {
+      const stage = opts.stage || 0, hat = opts.hat || (stage >= 4 ? 'p_crown' : null), gear = opts.gear || null, skin = opts.skin || null;
+      return cached('p' + [team, stage, hat, gear, skin].join('|'), () => {
+        const b = pbuf(PET_W * 4, PET_H);
+        for (let f = 0; f < 4; f++) {
+          const fb = pbuf(PET_W, PET_H);
+          drawPet(fb, team, stage, f, gear && PET_ITEM_BY_ID[gear]);
+          petHat(fb, team, stage, hat, f);
+          const sk = skin && PET_ITEM_BY_ID[skin];
+          if (sk && sk.ramp) applyRamp(fb, sk.ramp);
+          outlineBuf(fb);
+          if (stage >= 4 && f % 2 === 0) sparkle(fb, 4 + f, 8);
+          fb.p.forEach((c, i) => { if (c) b.p[Math.floor(i / PET_W) * b.w + f * PET_W + (i % PET_W)] = c; });
+        }
+        return { url: bufToUrl(b), fw: PET_W, fh: PET_H, frames: 4 };
+      });
+    }
+
+    // ---------- HTML helpers ----------
+    // animated sprite (scale = screen px per sprite px)
+    function spriteHtml(sheet, scale, opts = {}) {
+      const w = sheet.fw * scale, h = sheet.fh * scale;
+      const cls = ['spr', opts.still ? 'still' : '', opts.cls || ''].join(' ');
+      return `<div class="${cls}" style="width:${w}px;height:${h}px;background-image:url('${sheet.url}');background-size:${w * sheet.frames}px ${h}px;--sw:${-w * sheet.frames}px;${opts.dur ? `--dur:${opts.dur}s;` : ''}${opts.style || ''}" aria-hidden="true"></div>`;
+    }
+    // compatibility helpers used by the original code (team badges etc.)
+    function petSvg(team, opts = {}) { return spriteHtml(petSheet(team, { stage: opts.stage === undefined ? 2 : opts.stage, hat: opts.hat }), (opts.size || 36) / PET_W, { still: true, style: 'display:inline-block;vertical-align:middle' }); }
+    function heroSvg(look, equipped = {}, frame = 0, size = 64, owned = []) { return spriteHtml(heroSheet(look, equipped, owned), size / HERO_W, { still: true, style: 'display:inline-block' }); }
 
     function makeBadgeSvg(bg, fg, iconPath) {
       return `
@@ -1086,6 +1914,7 @@
     let chartMonthly = null;
 
     function loadState() {
+      if (STORAGE_KEY) return defaultState(); // data now comes from Supabase after sign-in
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -1096,7 +1925,7 @@
       return defaultState();
     }
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (typeof cloudQueueSync === 'function') cloudQueueSync();
     }
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
@@ -1110,10 +1939,10 @@
     }
 
     function teamMeta(team) {
-      if (team === 'Tortoise') return { color: '#22c55e', border: 'border-green-500', text: 'text-green-400', tagClass: 'tortoise-tag', sprite: TORTOISE_SVG, moto: 'Slow & steady' };
-      if (team === 'Rabbit')   return { color: '#f97316', border: 'border-orange-500', text: 'text-orange-400', tagClass: 'rabbit-tag',   sprite: RABBIT_SVG,   moto: 'Sprint & surge' };
-      if (team === 'Flamingo') return { color: '#ec4899', border: 'border-pink-500', text: 'text-pink-400', tagClass: 'flamingo-tag', sprite: FLAMINGO_SVG, moto: 'Bold & balanced' };
-      return { color: '#06b6d4', border: 'border-cyan-500', text: 'text-cyan-400', tagClass: 'dolphin-tag', sprite: DOLPHIN_SVG, moto: 'Glide & groove' };
+      if (team === 'Tortoise') return { color: '#22c55e', border: 'border-green-500', text: 'text-green-400', tagClass: 'tortoise-tag', sprite: s => petSvg('Tortoise', { size: s, stage: 2 }), moto: 'Slow & steady' };
+      if (team === 'Rabbit')   return { color: '#f97316', border: 'border-orange-500', text: 'text-orange-400', tagClass: 'rabbit-tag',   sprite: s => petSvg('Rabbit', { size: s, stage: 2 }),   moto: 'Sprint & surge' };
+      if (team === 'Flamingo') return { color: '#ec4899', border: 'border-pink-500', text: 'text-pink-400', tagClass: 'flamingo-tag', sprite: s => petSvg('Flamingo', { size: s, stage: 2 }), moto: 'Bold & balanced' };
+      return { color: '#06b6d4', border: 'border-cyan-500', text: 'text-cyan-400', tagClass: 'dolphin-tag', sprite: s => petSvg('Dolphin', { size: s, stage: 2 }), moto: 'Glide & groove' };
     }
     function teamTag(team) {
       const m = teamMeta(team);
@@ -1244,6 +2073,7 @@
         wlHit1, wlHit2, wlHit3, wlScaleChamp, hitLongRunTarget, didBirthdayRun,
         monthlyGoalPct: monthlyAimEq > 0 ? (maxMonthKm / monthlyAimEq) * 100 : 0
       };
+      if (player._flags) Object.assign(badgeStats, player._flags);
       const unlockedBadges = BADGES.filter(b => b.check(badgeStats));
 
       return {
@@ -1268,18 +2098,18 @@
       const pill = document.getElementById('active-user-pill');
       const accTab = document.getElementById('tab-btn-account');
       if (session && session.role === 'creator') {
-        pill.className = 'px-3 py-1.5 border-2 border-yellow-300 bg-yellow-950 text-yellow-200 flex items-center gap-2 text-base';
+        pill.className = 'hidden md:flex px-3 py-1.5 border-2 border-yellow-300 bg-yellow-950 text-yellow-200 items-center gap-2 text-base';
         pill.innerHTML = `<span class="pixel-font text-[9px]">★ CREATOR (ADMIN)</span>`;
-        accTab.textContent = '🔒 Accounts (Admin)';
+        accTab.querySelector('.tl').textContent = 'Admin';
       } else if (session && session.playerId) {
         const p = state.players.find(x => x.id === session.playerId);
         if (p) {
           const m = teamMeta(p.team);
-          pill.className = `px-3 py-1.5 border-2 ${m.border} bg-slate-950 ${m.text} flex items-center gap-2 text-base`;
+          pill.className = `hidden md:flex px-3 py-1.5 border-2 ${m.border} bg-slate-950 ${m.text} items-center gap-2 text-base`;
           pill.innerHTML = `${m.sprite(22)} <span class="pixel-font text-[9px]">${escapeHtml(p.name.toUpperCase())}</span>`;
-          accTab.textContent = `● ${p.name}`;
-          accTab.style.color = activeTab === 'account' ? '#0f172a' : m.color;
-          accTab.style.borderColor = m.color;
+          accTab.querySelector('.tl').textContent = 'Me';
+          accTab.style.color = '';
+          accTab.style.borderColor = '';
           return;
         }
       }
@@ -1337,8 +2167,8 @@
         const m = teamMeta(name);
         const t = teams[name];
         return `
-          <div class="bg-slate-950 border-4 ${m.border} p-3 flex items-center gap-3">
-            <div class="shrink-0">${m.sprite(42)}</div>
+          <div class="bg-slate-950 border-4 ${m.border} p-2 sm:p-3 flex items-center gap-2 sm:gap-3">
+            <div class="shrink-0">${m.sprite(40)}</div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
                 <span class="pixel-font text-[10px] ${m.text}">${name.toUpperCase()}</span>
@@ -1570,6 +2400,7 @@
       if (a.type === 'Run' && pace > 0 && pace < 3.0) flags.push('Run pace faster than 3:00 min/km');
       if (a.type === 'Walk' && pace > 0 && pace < 6.5) flags.push('Walk pace faster than 6:30 min/km');
       if (a.distanceKm > 50) flags.push('Single session over 50 km');
+      if (a.source === 'gps-edited') flags.push('GPS distance changed by hand');
       if (allActs.some(o => o.id !== a.id && o.playerId === a.playerId && o.date === a.date && Math.abs(o.distanceKm - a.distanceKm) < 0.05)) flags.push('Possible duplicate entry');
       return flags;
     }
@@ -1610,7 +2441,7 @@
           <tr class="border-b border-slate-700 ${flags.length > 0 ? 'bg-red-950/25' : ''}">
             <td class="p-2 text-slate-300">${escapeHtml(a.date)}</td>
             <td class="p-2 font-bold" style="color:${p ? teamMeta(p.team).color : '#fff'}">${escapeHtml(name)}${a.date < '2027-01-01' ? ' <span class="text-[11px] px-1 border border-cyan-500 text-cyan-300 bg-cyan-950">2026 TEST</span>' : ''}${a.uploadedLocalDate && a.uploadedLocalDate !== a.date ? ' <span class="text-[11px] px-1 border border-red-400 text-red-300 bg-red-950">LATE</span>' : ''}</td>
-            <td class="p-2 ${a.type === 'Run' ? 'text-orange-300' : 'text-green-300'}">${escapeHtml(a.type)}</td>
+            <td class="p-2 ${a.type === 'Run' ? 'text-orange-300' : 'text-green-300'}">${escapeHtml(a.type)}${a.source === 'gps' ? ' <span title="Distance measured by GPS tracker">&#128752;</span>' : ''}</td>
             <td class="p-2 text-white">${a.distanceKm.toFixed(1)}</td>
             <td class="p-2 text-slate-300">${formatPace(a.distanceKm, a.durationMin)}/k</td>
             <td class="p-2 text-center">${proofCell}</td>
@@ -1637,7 +2468,7 @@
           const p = state.players.find(x => x.id === act.playerId);
           modalProofActivityId = act.id;
           document.getElementById('modal-proof-meta').textContent = `${p ? p.name : 'Player'} • ${act.date} • ${act.type} ${act.distanceKm.toFixed(1)} km (${formatPace(act.distanceKm, act.durationMin)}/km)`;
-          document.getElementById('modal-proof-img').src = act.proofDataUrl;
+          cloudShowProof(act);
           const verifyBtn = document.getElementById('btn-proof-verify');
           verifyBtn.classList.toggle('hidden', !(session && session.role === 'creator'));
           verifyBtn.textContent = act.verified ? 'Undo Verified' : '✓ Mark Verified';
@@ -2178,9 +3009,9 @@
         .filter(a => !a.verified)
         .sort((a, b) => (b.uploadedAt || b.date || '').localeCompare(a.uploadedAt || a.date || ''));
 
-      tabBtn.innerHTML = pending.length > 0
-        ? `Verify <span class="inline-block ml-1 px-1.5 py-0.5 text-[9px] bg-red-600 text-white rounded-sm">${pending.length}</span>`
-        : 'Verify (0)';
+      const vBadge = tabBtn.querySelector('.tbadge');
+      vBadge.textContent = pending.length;
+      vBadge.classList.toggle('hidden', !pending.length);
 
       const pill = document.getElementById('verify-queue-pill');
       if (pending.length > 0) {
@@ -2234,7 +3065,7 @@
           const p = state.players.find(x => x.id === act.playerId);
           modalProofActivityId = act.id;
           document.getElementById('modal-proof-meta').textContent = `${p ? p.name : 'Player'} • ${act.date} • ${act.type} ${act.distanceKm.toFixed(1)} km • ${formatDurationHM(act.durationMin)} (${formatPace(act.distanceKm, act.durationMin)}/km)`;
-          document.getElementById('modal-proof-img').src = act.proofDataUrl;
+          cloudShowProof(act);
           const verifyBtn = document.getElementById('btn-proof-verify');
           verifyBtn.classList.remove('hidden');
           verifyBtn.textContent = act.verified ? 'Undo Verified' : '✓ Mark Verified';
@@ -2291,7 +3122,6 @@
         document.getElementById('reset-pin-result').classList.add('hidden');
       }
     }
-    if (state.players.length === 0) setAuthMode('register');
 
     // Auth mode toggle
     document.getElementById('auth-mode-login').addEventListener('click', () => setAuthMode('login'));
@@ -2448,7 +3278,7 @@
       session = null;
       activeTab = 'board';
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === 'board'));
-      ['board','log','account','badges','review','verify'].forEach(id => {
+      ['board','log','hero','account','badges','review','verify'].forEach(id => {
         document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== 'board');
       });
       document.getElementById('tab-btn-verify').classList.add('hidden');
@@ -2463,7 +3293,7 @@
       btn.addEventListener('click', () => {
         activeTab = btn.getAttribute('data-tab');
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-        ['board','log','account','badges','review','verify'].forEach(id => {
+        ['board','log','hero','account','badges','review','verify'].forEach(id => {
           document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== activeTab);
         });
         renderActiveUserBadge();
@@ -2508,6 +3338,7 @@
 
     document.getElementById('btn-clear-proof').addEventListener('click', () => {
       pendingProofDataUrl = null;
+      pendingGpsMeta = null;
       document.getElementById('act-proof-file').value = '';
       document.getElementById('act-proof-preview-wrap').classList.add('hidden');
     });
@@ -2539,8 +3370,11 @@
         note: document.getElementById('act-note').value.trim(),
         proofDataUrl: pendingProofDataUrl,
         uploadedAt,
-        uploadedLocalDate: todayLocal
+        uploadedLocalDate: todayLocal,
+        source: pendingGpsMeta ? (Math.abs(dist - pendingGpsMeta.km) < 0.011 ? 'gps' : 'gps-edited') : 'manual',
+        gps: pendingGpsMeta || undefined
       });
+      pendingGpsMeta = null;
       pendingProofDataUrl = null;
       document.getElementById('act-proof-file').value = '';
       document.getElementById('act-proof-preview-wrap').classList.add('hidden');
@@ -2599,6 +3433,1339 @@
       document.getElementById('modal-proof').classList.add('hidden');
       showToast(act.verified ? 'ACTIVITY VERIFIED!' : 'VERIFICATION REMOVED');
     });
+    // =====================================================================
+    // GPS AUTO-TRACKER
+    // Uses the browser Geolocation API (watchPosition). Distance = sum of
+    // haversine steps between good fixes, with three filters:
+    //   1. drop fixes with accuracy worse than GPS_MAX_ACC metres
+    //   2. ignore steps smaller than the jitter floor (phone standing still)
+    //   3. drop "teleport" jumps faster than GPS_MAX_SPEED m/s
+    // The live session is saved to localStorage so a reload doesn't lose it.
+    // =====================================================================
+    const GPS_LIVE_KEY = 'kakilaried_gps_live_v1';
+    const GPS_MAX_ACC = 30;     // m
+    const GPS_MIN_STEP = 4;     // m
+    const GPS_MAX_SPEED = 12;   // m/s (about 43 km/h)
+    let gps = null;             // live session
+    let gpsLastRoute = null;    // route of the session just finished (for the map)
+    let gpsWatchId = null, gpsTimer = null, gpsWakeLock = null, gpsLastAcc = null, gpsLastSave = 0;
+    let pendingGpsMeta = null;  // attached to the next saved activity
+
+    function gpsHaversine(a, b) {
+      const R = 6371000, r = Math.PI / 180;
+      const dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+      const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+    }
+    function gpsElapsedMs() {
+      if (!gps) return 0;
+      return gps.activeMs + (gps.status === 'running' && gps.resumedAt ? Date.now() - gps.resumedAt : 0);
+    }
+    function gpsFmtTime(ms) {
+      const s = Math.floor(ms / 1000), hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+      return (hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
+    }
+    function gpsFmtPace(ms, metres) {
+      if (metres < 50) return `--'--"`;
+      const secPerKm = (ms / 1000) / (metres / 1000);
+      if (!isFinite(secPerKm) || secPerKm > 5999) return `--'--"`;
+      const m = Math.floor(secPerKm / 60), s = Math.min(59, Math.round(secPerKm % 60));
+      return `${m}'${String(s).padStart(2, '0')}"`;
+    }
+    function gpsSetMsg(t) { document.getElementById('gps-msg').textContent = t || ''; }
+    function gpsSave(force) {
+      const now = Date.now();
+      if (!force && now - gpsLastSave < 5000) return;
+      gpsLastSave = now;
+      try {
+        if (gps) localStorage.setItem(GPS_LIVE_KEY, JSON.stringify({ ...gps, savedAt: now }));
+        else localStorage.removeItem(GPS_LIVE_KEY);
+      } catch (e) {}
+    }
+    async function gpsWake(on) {
+      try {
+        if (on && 'wakeLock' in navigator && !gpsWakeLock) {
+          gpsWakeLock = await navigator.wakeLock.request('screen');
+          gpsWakeLock.addEventListener('release', () => { gpsWakeLock = null; });
+        } else if (!on && gpsWakeLock) {
+          await gpsWakeLock.release();
+          gpsWakeLock = null;
+        }
+      } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && gps && gps.status === 'running') gpsWake(true);
+      if (gps) gpsSave(true);
+    });
+
+    function gpsOnPos(pos) {
+      if (!gps || gps.status !== 'running') return;
+      const c = pos.coords, acc = c.accuracy || 999, t = pos.timestamp || Date.now();
+      gpsLastAcc = acc;
+      if (acc > GPS_MAX_ACC) {
+        gpsSetMsg(`WEAK GPS (±${Math.round(acc)} m). WAITING FOR A BETTER FIX… GO OUTSIDE / AWAY FROM TALL BUILDINGS.`);
+        gpsRender();
+        return;
+      }
+      const cur = { lat: c.latitude, lon: c.longitude, t };
+      if (!gps.last) {
+        gps.last = cur;
+        gps.pts.push([cur.lat, cur.lon]);
+        gpsSetMsg('GPS LOCKED! GO GO GO!');
+        gpsRender(); gpsDrawRoute(); gpsSave(true);
+        return;
+      }
+      const d = gpsHaversine(gps.last, cur);
+      const dt = Math.max(0.5, (t - gps.last.t) / 1000);
+      if (d < Math.max(GPS_MIN_STEP, acc * 0.5)) { gpsRender(); return; }       // jitter: wait for real movement
+      if (d / dt > GPS_MAX_SPEED) {                                              // teleport: re-anchor, don't count
+        gps.glitches = (gps.glitches || 0) + 1;
+        gps.last = cur;
+        gpsRender();
+        return;
+      }
+      gps.distM += d;
+      gps.last = cur;
+      gps.pts.push([cur.lat, cur.lon]);
+      gps.accSum += acc; gps.accN += 1;
+      gpsSetMsg('');
+      gpsRender(); gpsDrawRoute(); gpsSave(false);
+    }
+    function gpsOnErr(err) {
+      if (err.code === 1) {
+        gpsSetMsg('LOCATION BLOCKED. Allow location for this site in your browser settings, then tap RESUME.');
+        if (gps && gps.status === 'running') gpsPause();
+      } else if (err.code === 2) {
+        gpsSetMsg('NO GPS SIGNAL YET. Still trying…');
+      } else {
+        gpsSetMsg('GPS IS SLOW TO RESPOND. Still trying…');
+      }
+    }
+    function gpsBeginWatch() {
+      if (gpsWatchId === null) {
+        gpsWatchId = navigator.geolocation.watchPosition(gpsOnPos, gpsOnErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+      }
+      if (!gpsTimer) gpsTimer = setInterval(gpsRender, 1000);
+    }
+    function gpsEndWatch() {
+      if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+      if (gpsTimer) { clearInterval(gpsTimer); gpsTimer = null; }
+    }
+
+    function gpsStart() {
+      if (!('geolocation' in navigator)) { gpsSetMsg('THIS BROWSER CANNOT USE GPS.'); return; }
+      if (!window.isSecureContext) { gpsSetMsg('GPS ONLY WORKS ON AN https:// PAGE.'); return; }
+      gps = {
+        status: 'running', type: document.getElementById('gps-type').value,
+        playerId: session ? session.playerId : null,
+        distM: 0, activeMs: 0, startedAt: Date.now(), resumedAt: Date.now(),
+        pts: [], last: null, accSum: 0, accN: 0, glitches: 0
+      };
+      gpsLastRoute = null;
+      gpsLastAcc = null;
+      gpsBeginWatch();
+      gpsWake(true);
+      gpsSetMsg('SEARCHING FOR SATELLITES…');
+      gpsRender(); gpsDrawRoute(); gpsSave(true);
+    }
+    function gpsPause() {
+      if (!gps) return;
+      gps.activeMs = gpsElapsedMs();
+      gps.status = 'paused';
+      gps.resumedAt = null;
+      gpsEndWatch(); gpsWake(false);
+      gpsSetMsg('PAUSED. Tap RESUME to carry on, or FINISH to log it.');
+      gpsRender(); gpsSave(true);
+    }
+    function gpsResume() {
+      if (!gps) return;
+      gps.status = 'running';
+      gps.resumedAt = Date.now();
+      gps.last = null;            // re-anchor so the paused gap isn't counted
+      gps.pts.push(null);         // break in the route line
+      gpsBeginWatch(); gpsWake(true);
+      gpsSetMsg('RESUMED! Re-locking GPS…');
+      gpsRender(); gpsSave(true);
+    }
+    function gpsDiscard() {
+      if (!gps || !confirm('Discard this tracked session? The distance will be lost.')) return;
+      gpsEndWatch(); gpsWake(false);
+      gps = null; gpsLastRoute = null;
+      gpsSave(true);
+      gpsSetMsg('SESSION DISCARDED.');
+      gpsRender(); gpsDrawRoute();
+    }
+    function gpsFinish() {
+      if (!gps) return;
+      if (gps.status === 'running') { gps.activeMs = gpsElapsedMs(); gps.resumedAt = null; }
+      gpsEndWatch(); gpsWake(false);
+      const km = gps.distM / 1000;
+      if (km < 0.05) {
+        gps.status = 'paused';
+        gpsSetMsg('LESS THAN 50 M TRACKED. Tap RESUME to keep going, or DISCARD.');
+        gpsRender(); gpsSave(true);
+        return;
+      }
+      const totalMin = Math.max(1, Math.round(gps.activeMs / 60000));
+      const fixes = gps.pts.filter(Boolean).length;
+      document.getElementById('act-type').value = gps.type;
+      document.getElementById('act-dist').value = km.toFixed(2);
+      document.getElementById('act-hours').value = Math.floor(totalMin / 60);
+      document.getElementById('act-mins').value = totalMin % 60;
+      document.getElementById('act-note').value = `GPS tracked (${fixes} fixes)`;
+      pendingProofDataUrl = gpsMakeProof(gps, km);
+      pendingGpsMeta = {
+        km: Number(km.toFixed(2)), activeMs: Math.round(gps.activeMs), fixes,
+        avgAccuracyM: gps.accN ? Math.round(gps.accSum / gps.accN) : null,
+        glitchesDropped: gps.glitches || 0,
+        startedAt: new Date(gps.startedAt).toISOString(), finishedAt: new Date().toISOString()
+      };
+      document.getElementById('act-proof-preview').src = pendingProofDataUrl;
+      document.getElementById('act-proof-preview-wrap').classList.remove('hidden');
+      document.getElementById('act-proof-error').classList.add('hidden');
+      gpsLastRoute = gps.pts;
+      gps = null;
+      gpsSave(true);
+      gpsSetMsg(`FINISHED: ${km.toFixed(2)} KM. Check the form below and tap SAVE ACTIVITY.`);
+      gpsRender(); gpsDrawRoute();
+      document.getElementById('form-activity').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast('GPS RUN LOADED! TAP SAVE ACTIVITY');
+    }
+
+    function gpsRender() {
+      const st = gps ? gps.status : 'ready';
+      const pill = document.getElementById('gps-status');
+      pill.dataset.state = st;
+      pill.textContent = st === 'running' ? 'TRACKING' : st === 'paused' ? 'PAUSED' : 'READY';
+      const ms = gps ? gpsElapsedMs() : 0, m = gps ? gps.distM : 0;
+      document.getElementById('gps-dist').textContent = (m / 1000).toFixed(2);
+      document.getElementById('gps-time').textContent = gpsFmtTime(ms);
+      document.getElementById('gps-pace').textContent = gpsFmtPace(ms, m);
+      const accEl = document.getElementById('gps-acc');
+      if (!gps || gpsLastAcc === null) accEl.textContent = '--';
+      else {
+        const bars = gpsLastAcc <= 8 ? '▮▮▮▮' : gpsLastAcc <= 15 ? '▮▮▮▯' : gpsLastAcc <= GPS_MAX_ACC ? '▮▮▯▯' : '▮▯▯▯';
+        accEl.textContent = `${bars} ±${Math.round(gpsLastAcc)}m`;
+      }
+      const show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+      show('gps-start', st === 'ready');
+      show('gps-pause', st === 'running');
+      show('gps-resume', st === 'paused');
+      show('gps-finish', st !== 'ready');
+      show('gps-discard', st === 'paused');
+      document.getElementById('gps-type').disabled = st !== 'ready';
+    }
+
+    // Pixel route drawing (shared by live map + proof card)
+    function gpsDrawPath(ctx, pts, x, y, w, h, color, px) {
+      const good = (pts || []).filter(Boolean);
+      if (good.length < 2) return false;
+      let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+      good.forEach(([la, lo]) => { minLat = Math.min(minLat, la); maxLat = Math.max(maxLat, la); minLon = Math.min(minLon, lo); maxLon = Math.max(maxLon, lo); });
+      const k = Math.cos(((minLat + maxLat) / 2) * Math.PI / 180);
+      const spanX = Math.max((maxLon - minLon) * k, 1e-6), spanY = Math.max(maxLat - minLat, 1e-6);
+      const scale = Math.min(w / spanX, h / spanY);
+      const offX = x + (w - spanX * scale) / 2, offY = y + (h - spanY * scale) / 2;
+      const proj = ([la, lo]) => [Math.round(offX + (lo - minLon) * k * scale), Math.round(offY + (maxLat - la) * scale)];
+      ctx.strokeStyle = color; ctx.lineWidth = px; ctx.lineCap = 'square'; ctx.lineJoin = 'miter';
+      ctx.beginPath();
+      let pen = false;
+      (pts || []).forEach(p => {
+        if (!p) { pen = false; return; }
+        const [X, Y] = proj(p);
+        if (pen) ctx.lineTo(X, Y); else { ctx.moveTo(X, Y); pen = true; }
+      });
+      ctx.stroke();
+      const [sx, sy] = proj(good[0]), [ex, ey] = proj(good[good.length - 1]);
+      ctx.fillStyle = '#00e436'; ctx.fillRect(sx - px * 1.5, sy - px * 1.5, px * 3, px * 3);
+      ctx.fillStyle = '#ff004d'; ctx.fillRect(ex - px * 1.5, ey - px * 1.5, px * 3, px * 3);
+      return true;
+    }
+    function gpsDrawRoute() {
+      const cv = document.getElementById('gps-canvas');
+      if (!cv || !cv.clientWidth) return;
+      cv.width = Math.round(cv.clientWidth / 2);   // half-res canvas = chunky pixels when scaled up
+      cv.height = Math.round(cv.clientHeight / 2);
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#07051a'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = '#151036';
+      for (let gx = 0; gx < cv.width; gx += 10) for (let gy = 0; gy < cv.height; gy += 10) ctx.fillRect(gx, gy, 1, 1);
+      const pts = gps ? gps.pts : gpsLastRoute;
+      const drawn = gpsDrawPath(ctx, pts, 8, 8, cv.width - 16, cv.height - 16, '#ffec27', 2);
+      document.getElementById('gps-map-empty').style.display = drawn ? 'none' : 'flex';
+    }
+
+    function gpsMakeProof(sess, km) {
+      const W = 640, H = 640;
+      const cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#0b0820'; ctx.fillRect(0, 0, W, H);
+      const strip = ['#ff77a8', '#ffec27', '#29adff', '#00e436'];
+      for (let i = 0; i < W / 16; i++) { ctx.fillStyle = strip[i % 4]; ctx.fillRect(i * 16, 0, 16, 8); }
+      const pf = s => `${s}px "Press Start 2P", monospace`;
+      ctx.fillStyle = '#ffec27'; ctx.font = pf(22); ctx.fillText('KakiLariED', 28, 56);
+      ctx.fillStyle = '#29adff'; ctx.font = pf(11); ctx.fillText('GPS TRACKED ' + sess.type.toUpperCase(), 28, 84);
+      const pl = state.players.find(p => p.id === sess.playerId);
+      ctx.fillStyle = '#fff1e8'; ctx.font = pf(11);
+      ctx.fillText((pl ? pl.name : 'PLAYER').toUpperCase().slice(0, 26), 28, 110);
+      // map box
+      ctx.fillStyle = '#07051a'; ctx.fillRect(28, 128, W - 56, 300);
+      ctx.strokeStyle = '#4f489a'; ctx.lineWidth = 4; ctx.strokeRect(28, 128, W - 56, 300);
+      ctx.fillStyle = '#151036';
+      for (let gx = 36; gx < W - 36; gx += 20) for (let gy = 136; gy < 420; gy += 20) ctx.fillRect(gx, gy, 2, 2);
+      gpsDrawPath(ctx, sess.pts, 48, 148, W - 96, 260, '#ffec27', 5);
+      // stats
+      const stat = (label, val, x, y, col) => {
+        ctx.fillStyle = '#a7a1df'; ctx.font = pf(10); ctx.fillText(label, x, y);
+        ctx.fillStyle = col; ctx.font = pf(20); ctx.fillText(val, x, y + 32);
+      };
+      stat('DISTANCE', km.toFixed(2) + ' KM', 28, 468, '#00e436');
+      stat('TIME', gpsFmtTime(sess.activeMs), 340, 468, '#29adff');
+      stat('AVG PACE', gpsFmtPace(sess.activeMs, sess.distM) + '/KM', 28, 548, '#ffec27');
+      const fixes = sess.pts.filter(Boolean).length;
+      stat('GPS FIXES', String(fixes), 340, 548, '#ff77a8');
+      const st = new Date(sess.startedAt), en = new Date();
+      const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      ctx.fillStyle = '#cdc9f2'; ctx.font = pf(9);
+      ctx.fillText(`${getLocalDateStr(st)}  ${hm(st)} - ${hm(en)}`, 28, 618);
+      return cv.toDataURL('image/jpeg', 0.82);
+    }
+
+    (function initGps() {
+      document.getElementById('gps-start').addEventListener('click', gpsStart);
+      document.getElementById('gps-pause').addEventListener('click', gpsPause);
+      document.getElementById('gps-resume').addEventListener('click', gpsResume);
+      document.getElementById('gps-finish').addEventListener('click', gpsFinish);
+      document.getElementById('gps-discard').addEventListener('click', gpsDiscard);
+      // recover an unfinished session (tab closed / phone killed the page)
+      try {
+        const raw = localStorage.getItem(GPS_LIVE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && Array.isArray(saved.pts)) {
+            if (saved.status === 'running' && saved.resumedAt) {
+              saved.activeMs += Math.max(0, (saved.savedAt || Date.now()) - saved.resumedAt);
+            }
+            saved.status = 'paused'; saved.resumedAt = null; saved.last = null;
+            gps = saved;
+            gpsSetMsg('RECOVERED AN UNFINISHED SESSION. Tap RESUME, FINISH or DISCARD.');
+          }
+        }
+      } catch (e) {}
+      gpsRender();
+      // draw the map whenever the Log tab is opened (canvas has no size while hidden)
+      document.querySelectorAll('.tab-btn[data-tab="log"]').forEach(b => b.addEventListener('click', () => setTimeout(gpsDrawRoute, 30)));
+      window.addEventListener('resize', () => { if (activeTab === 'log') gpsDrawRoute(); });
+    })();
+
+    // =====================================================================
+    // KAKILARI RPG v5: coins, hero wardrobe/shop with star upgrades,
+    // buyable run scenes, shared team pet with gear.
+    // Coins are DERIVED from activities (10/km + badge + streak bonuses),
+    // so a discarded or deleted activity takes its coins back.
+    // =====================================================================
+    const COINS_PER_KM = 10, COINS_PER_BADGE = 25;
+    let heroSub = 'wardrobe', shopCat = 'outfit', heroTry = null;
+
+    function rpgSeasonKey() { return getLocalDateStr() >= '2027-01-01' ? '2027' : 'pre'; }
+    function rpgRoot() {
+      if (!state.rpg) state.rpg = { looks: {}, seasons: {} };
+      const k = rpgSeasonKey();
+      if (!state.rpg.seasons[k]) state.rpg.seasons[k] = { heroes: {}, pets: {} };
+      return state.rpg;
+    }
+    function rpgSeason() { return rpgRoot().seasons[rpgSeasonKey()]; }
+    function heroData(pid) {
+      const s = rpgSeason();
+      if (!s.heroes[pid]) s.heroes[pid] = { owned: [], equipped: {}, purchases: [] };
+      return s.heroes[pid];
+    }
+    function heroLook(pid) {
+      const r = rpgRoot();
+      if (!r.looks[pid]) {
+        let h = 0; String(pid).split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; });
+        r.looks[pid] = Object.assign({}, DEFAULT_LOOK, { skin: h % 5, hair: HERO_HAIR_STYLES[h % 5], top: HERO_TOP_COLOURS[h % HERO_TOP_COLOURS.length] });
+      }
+      return r.looks[pid];
+    }
+    function petData(team) {
+      const s = rpgSeason();
+      if (!s.pets[team]) s.pets[team] = { pledges: {}, unlocked: {}, votes: {} };
+      return s.pets[team];
+    }
+    function itemLevel(hd, id) { return hd.owned.includes(id + '@3') ? 3 : hd.owned.includes(id + '@2') ? 2 : hd.owned.includes(id) ? 1 : 0; }
+    function coinActs(pid) {
+      const pre = rpgSeasonKey() === 'pre';
+      return state.activities.filter(a => a.playerId === pid &&
+        (pre ? (a.date && a.date < '2027-01-01' && isSameDayProofUpload(a)) : isOfficial2027(a)));
+    }
+    function streakBonus(acts) {
+      const days = [...new Set(acts.map(a => a.date))].sort();
+      let bonus = 0, run = 0, prev = null, best = 0;
+      const flush = () => { bonus += 10 * Math.floor(run / 3) + 30 * Math.floor(run / 7); best = Math.max(best, run); };
+      days.forEach(d => {
+        const t = new Date(d + 'T00:00:00Z').getTime();
+        if (prev !== null && t - prev === 86400000) run++;
+        else { if (run) flush(); run = 1; }
+        prev = t;
+      });
+      if (run) flush();
+      return { bonus, best };
+    }
+    function coinLedger(pid) {
+      const p = state.players.find(x => x.id === pid);
+      const z = { km: 0, kmCoins: 0, badges: 0, badgeCoins: 0, streakCoins: 0, bestStreak: 0, earned: 0, spent: 0, pledged: 0, balance: 0 };
+      if (!p) return z;
+      const acts = coinActs(pid);
+      z.km = acts.reduce((s, a) => s + (Number(a.distanceKm) || 0), 0);
+      z.kmCoins = Math.floor(z.km * COINS_PER_KM + 1e-6);
+      z.badges = rpgSeasonKey() === 'pre' ? 0 : computePlayerStats(p).unlockedBadges.length;
+      z.badgeCoins = z.badges * COINS_PER_BADGE;
+      const st = streakBonus(acts);
+      z.streakCoins = st.bonus; z.bestStreak = st.best;
+      z.earned = z.kmCoins + z.badgeCoins + z.streakCoins;
+      z.spent = heroData(pid).purchases.reduce((s, x) => s + x.cost, 0);
+      Object.values(petData(p.team).pledges).forEach(m => { z.pledged += Number(m[pid]) || 0; });
+      z.balance = z.earned - z.spent - z.pledged;
+      return z;
+    }
+    function teamPetInfo(team) {
+      const members = state.players.filter(p => p.team === team);
+      const km = members.reduce((s, p) => s + coinActs(p.id).reduce((t, a) => t + (Number(a.distanceKm) || 0), 0), 0);
+      const stage = petStage(km);
+      const pet = petData(team);
+      const winner = slot => {
+        const unlocked = PET_ITEMS.filter(i => i.slot === slot && pet.unlocked[i.id]);
+        if (!unlocked.length) return null;
+        const tally = {};
+        Object.values(pet.votes[slot] || {}).forEach(v => { tally[v] = (tally[v] || 0) + 1; });
+        let best = null, bestN = 0;
+        ['none', ...unlocked.map(i => i.id)].forEach(o => { if ((tally[o] || 0) > bestN) { best = o; bestN = tally[o]; } });
+        if (!best) best = unlocked.sort((a, b) => String(pet.unlocked[b.id] || '').localeCompare(String(pet.unlocked[a.id] || '')))[0].id;
+        return best === 'none' ? null : best;
+      };
+      return { team, members, km, stage, pet, hat: winner('hat'), skin: winner('skin'), gear: winner('gear') };
+    }
+    function currentHeroPid() { return session && session.playerId ? session.playerId : null; }
+
+    // ---------- run scenes ----------
+    function svgUri(w, h, body) {
+      return "url('data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${body}</svg>`) + "')";
+    }
+    function seeded(seed) { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+    function cityLayer(opt) {
+      const W = 240, H = 48, rnd = seeded(opt.seed || 7); let r = '';
+      const Rr = (x, y, w, h, c) => { r += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`; };
+      for (let x = 0; x < W; x += 6 + Math.floor(rnd() * 6)) { const h = 10 + Math.floor(rnd() * 16); Rr(x, H - h, 8, h, opt.back); }
+      for (let x = 2; x < W; x += 10 + Math.floor(rnd() * 8)) {
+        if (x > 96 && x < 140) continue;
+        const h = 8 + Math.floor(rnd() * 14), w = 7 + Math.floor(rnd() * 5);
+        Rr(x, H - h, w, h, opt.front);
+        for (let wy = H - h + 2; wy < H - 2; wy += 3) for (let wx = x + 1; wx < x + w - 1; wx += 2) if (rnd() > opt.lit) Rr(wx, wy, 1, 1, rnd() > .5 ? '#ffd25c' : '#ff9e4a');
+      }
+      [104, 120].forEach(x => {
+        Rr(x, 12, 8, 36, opt.tower); Rr(x + 1, 8, 6, 4, opt.tower); Rr(x + 2, 5, 4, 3, opt.tower); Rr(x + 3, 0, 2, 5, opt.spire);
+        for (let y = 14; y < 46; y += 3) { Rr(x + 2, y, 1, 1, opt.towerLit); Rr(x + 5, y, 1, 1, opt.towerLit); }
+      });
+      Rr(112, 24, 8, 2, opt.spire);
+      Rr(186, 14, 2, 34, opt.tower); Rr(183, 10, 8, 4, opt.tower); Rr(184, 9, 6, 1, '#ff86b7'); Rr(186, 2, 2, 7, opt.spire); Rr(186, 1, 1, 1, '#ff3355');
+      return svgUri(W, H, r);
+    }
+    function treeLayer(seed, trunk, leaf, leafL, snow) {
+      const W = 200, H = 60, rnd = seeded(seed); let r = '';
+      const Rr = (x, y, w, h, c) => { r += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`; };
+      for (let x = 4; x < W; x += 22 + Math.floor(rnd() * 18)) {
+        const h = 24 + Math.floor(rnd() * 22);
+        Rr(x + 4, H - 10, 3, 10, trunk);
+        for (let i = 0; i < h - 8; i += 2) { const w = Math.max(2, Math.round((i / (h - 8)) * 14)); Rr(x + 5 - w / 2, H - h + i, w + 1, 2, i % 6 === 0 ? leafL : leaf); if (snow && i % 8 === 0) Rr(x + 5 - w / 2, H - h + i, w + 1, 1, '#ffffff'); }
+      }
+      return svgUri(W, H, r);
+    }
+    function palmLayer() {
+      let r = ''; const Rr = (x, y, w, h, c) => { r += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`; };
+      [[20, 30], [130, 26], [170, 34]].forEach(([x, h]) => {
+        for (let i = 0; i < h; i++) Rr(x + Math.round(Math.sin(i / 9) * 3), 60 - i, 3, 1, i % 4 ? '#8a5a2b' : '#6b4320');
+        const tx = x + Math.round(Math.sin(h / 9) * 3), ty = 60 - h;
+        [[-12, 3], [-8, -3], [0, -5], [8, -3], [12, 3]].forEach(([dx, dy]) => { for (let k = 0; k <= 10; k++) Rr(tx + 1 + Math.round(dx * k / 10), ty + Math.round(dy * k / 10 + (k * k) / 25), 3, 2, '#1f9d55'); });
+        Rr(tx, ty + 2, 2, 2, '#6b4320'); Rr(tx + 3, ty + 3, 2, 2, '#6b4320');
+      });
+      return svgUri(200, 60, r);
+    }
+    function hillLayer(seed, col, cap) {
+      const W = 240, H = 60, rnd = seeded(seed); let r = '';
+      for (let x = 0; x < W; x += 2) {
+        const h = 20 + Math.round(14 * Math.sin(x / 23 + seed) + 8 * Math.sin(x / 9 + rnd()));
+        r += `<rect x="${x}" y="${H - h}" width="2" height="${h}" fill="${col}"/>`;
+        if (cap && h > 30) r += `<rect x="${x}" y="${H - h}" width="2" height="${Math.min(6, h - 30)}" fill="${cap}"/>`;
+      }
+      return svgUri(W, H, r);
+    }
+    function putraLayer() {
+      let r = ''; const Rr = (x, y, w, h, c) => { r += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`; };
+      // Putra Mosque: pink dome + minaret
+      for (let i = 0; i < 10; i++) { const w = Math.round(Math.sqrt(100 - (i - 10) * (i - 10) * 0.9) * 1.6); Rr(40 - w / 2, 20 + i, w, 1, '#e7a3b3'); }
+      Rr(30, 30, 20, 18, '#c98f9e'); Rr(39, 14, 2, 6, '#e7a3b3'); Rr(60, 4, 4, 44, '#c98f9e'); Rr(59, 2, 6, 3, '#e7a3b3');
+      // Seri Wawasan bridge: leaning mast with cables
+      for (let i = 0; i < 40; i++) Rr(150 + Math.round(i * .35), 8 + i, 3, 1, '#e9eef7');
+      for (let k = 0; k < 7; k++) for (let t = 0; t <= 20; t++) { const x0 = 150 + Math.round(k * 2), y0 = 8 + k * 3; const x1 = 110 + k * 7, y1 = 40; Rr(Math.round(x0 + (x1 - x0) * t / 20), Math.round(y0 + (y1 - y0) * t / 20), 1, 1, '#cfd8ea'); }
+      Rr(96, 40, 110, 3, '#e9eef7'); Rr(96, 43, 110, 1, '#9aa7c2');
+      return svgUri(240, 48, r);
+    }
+    const SCENES = {
+      sc_kl: { name: 'KL Sunset', sky: ['#20185a', '#3c1f78', '#66278a', '#a8357f', '#e8556d', '#ff8a5c'], sun: '#ffd25c', ground: 'track',
+        layers: () => [{ uri: cityLayer({ back: '#2a1957', front: '#1b1140', tower: '#3a2a78', spire: '#5b4aa8', towerLit: '#9fd8ff', lit: .55, seed: 7 }), w: 480, h: 96, bottom: 52, t: 36 }] },
+      sc_klcc: { name: 'KLCC Night', sky: ['#050816', '#0a1030', '#111a45', '#18245a', '#1f2e6b', '#283a7a'], moon: true, stars: true, ground: 'track',
+        layers: () => [{ uri: cityLayer({ back: '#0e1433', front: '#0a0f26', tower: '#8ea0c9', spire: '#dfe7ff', towerLit: '#fff3a6', lit: .3, seed: 11 }), w: 480, h: 96, bottom: 52, t: 36 }] },
+      sc_putra: { name: 'Putrajaya Bridge', sky: ['#1f4e6e', '#2f6f8a', '#5a93a3', '#9fbcb7', '#f0c9a8', '#ffb08a'], sun: '#ffe2a8', ground: 'paving', water: true,
+        layers: () => [{ uri: putraLayer(), w: 480, h: 96, bottom: 66, t: 48 }] },
+      sc_beach: { name: 'Beach Run', sky: ['#4fb6ff', '#66c2ff', '#7fceff', '#99d9ff', '#b6e4ff', '#d4efff'], sun: '#fff3a6', ground: 'sand', sea: true,
+        layers: () => [{ uri: palmLayer(), w: 400, h: 120, bottom: 40, t: 14 }] },
+      sc_forest: { name: 'Rainforest Trail', sky: ['#0f3b33', '#16503f', '#1f6b4c', '#2f8a5a', '#58a86a', '#8fc77a'], ground: 'path', fireflies: true,
+        layers: () => [{ uri: hillLayer(3, '#0f4a32'), w: 480, h: 120, bottom: 44, t: 50 }, { uri: treeLayer(5, '#3b2a1a', '#14532d', '#1f7a43'), w: 400, h: 120, bottom: 40, t: 18 }] },
+      sc_snow: { name: 'Snow Day', sky: ['#9fb7d9', '#afc4e2', '#c0d1ea', '#d0def2', '#dfe9f7', '#eef4fb'], ground: 'snow', snowfall: true,
+        layers: () => [{ uri: hillLayer(9, '#8ea3c4', '#ffffff'), w: 480, h: 120, bottom: 44, t: 60 }, { uri: treeLayer(13, '#4a3a2a', '#1d5c45', '#2b7a5c', true), w: 400, h: 120, bottom: 40, t: 20 }] }
+    };
+    const SCENE_CACHE = {};
+    function sceneLayers(id) { return SCENE_CACHE[id] || (SCENE_CACHE[id] = SCENES[id].layers()); }
+
+    function sceneHtml(opts) {
+      const sc = SCENES[opts.scene] ? opts.scene : 'sc_kl';
+      const S = SCENES[sc];
+      const n = S.sky.length, bands = S.sky.map((c, i) => `${c} ${Math.round(i / n * 100)}% ${Math.round((i + 1) / n * 100)}%`).join(',');
+      let html = `<div class="scene ${opts.mini ? 'mini' : ''} ${opts.cls || ''}" style="background:linear-gradient(180deg,${bands})" aria-hidden="true">`;
+      if (S.stars) html += '<div class="stars"></div>';
+      if (S.sun) html += `<div class="sun" style="background:${S.sun}"></div>`;
+      if (S.moon) html += '<div class="moon"></div>';
+      if (S.sea) html += '<div class="sea"></div>';
+      if (S.water) html += '<div class="lake"></div>';
+      sceneLayers(sc).forEach(l => {
+        html += `<div class="layer" style="background-image:${l.uri};background-size:${l.w}px ${l.h}px;height:${l.h}px;bottom:${l.bottom}px;--w:-${l.w}px;--t:${l.t}s"></div>`;
+      });
+      html += `<div class="ground g-${S.ground}"></div>`;
+      if (S.snowfall) for (let i = 0; i < 18; i++) html += `<i class="flake" style="left:${(i * 37) % 100}%;animation-delay:${-(i * .7).toFixed(1)}s;animation-duration:${4 + (i % 4)}s"></i>`;
+      if (S.fireflies) for (let i = 0; i < 10; i++) html += `<i class="firefly" style="left:${(i * 23 + 7) % 100}%;top:${20 + (i * 13) % 50}%;animation-delay:${-(i * .5).toFixed(1)}s"></i>`;
+      if (opts.mini) return html + '</div>';
+
+      const scale = opts.heroScale || 4;
+      const eq = opts.equipped || {}, lv = opts.levels || {};
+      const trail = eq.trail && SHOP_BY_ID[eq.trail];
+      const tColours = trail ? trail.colours : ['#d9c2a6', '#f0e2cf'];
+      const tCount = [6, 6, 10, 14][lv.trail || (trail ? 1 : 0)] || 6;
+      const heroW = 32 * scale;
+      if (opts.look) {
+        for (let i = 0; i < tCount; i++) {
+          const c = tColours[i % tColours.length];
+          const shape = trail && trail.heart ? 'clip-path:polygon(0 25%,25% 0,50% 25%,75% 0,100% 25%,50% 100%);' : trail && trail.round ? 'border-radius:50%;' : '';
+          html += `<span class="trail" style="left:calc(50% - ${heroW * .3}px);background:${c};animation-delay:${(i * (1 / tCount)).toFixed(2)}s;--dy:${-4 - (i % 4) * 9}px;${shape}"></span>`;
+        }
+      }
+      (opts.pets || []).forEach((p, i) => {
+        const sheet = petSheet(p.team, { stage: p.stage, hat: p.hat, gear: p.gear, skin: p.skin });
+        const ps = opts.petScale || 3.5;
+        const left = opts.petLeft ? opts.petLeft(i) : `calc(50% + ${heroW * .32}px)`;
+        const aura = p.stage >= 4 ? 'aura-legend' : p.stage >= 3 ? 'aura-champion' : '';
+        const galaxy = p.skin === 'p_galaxy' ? 'galaxy' : '';
+        html += `<div class="actor pet-actor ${aura} ${galaxy}" style="left:${left};bottom:${opts.petBottom || 34}px">${spriteHtml(sheet, ps, { dur: .5, style: `animation-delay:${-i * .13}s` })}</div>`;
+      });
+      if (opts.look) {
+        const aura = eq.aura && SHOP_BY_ID[eq.aura];
+        let auraHtml = '';
+        if (aura) {
+          const lvl = lv.aura || 1, size = heroW * (1 + lvl * .12);
+          const bg = aura.glow === 'rainbow' ? 'conic-gradient(#ff3355,#ffa300,#ffd447,#18b26b,#2f8cff,#8f6bff,#ff3355)' : `radial-gradient(circle, ${aura.glow} 0%, ${aura.glow}00 70%)`;
+          auraHtml = `<div class="aura lv${lvl}" style="width:${size}px;height:${size}px;background:${bg}"></div>`;
+          if (lvl >= 3) for (let i = 0; i < 6; i++) auraHtml += `<i class="orbit" style="--a:${i * 60}deg;--r:${size / 2}px;background:${aura.glow === 'rainbow' ? tColours[i % tColours.length] : aura.glow}"></i>`;
+        }
+        const sheet = heroSheet(opts.look, eq, opts.owned || []);
+        html += `<div class="actor runner">${auraHtml}<div class="shadow"></div>${spriteHtml(sheet, scale, { dur: .48 })}</div>`;
+      }
+      (opts.labels || []).forEach(l => { html += `<div class="scene-label ${l.cls || ''}">${l.html}</div>`; });
+      return html + '</div>';
+    }
+
+    // ---------- header (coins + avatar) ----------
+    let shownCoins = null;
+    function renderHeaderRpg() {
+      const pid = currentHeroPid();
+      const pill = document.getElementById('hdr-coins');
+      const av = document.getElementById('hdr-avatar');
+      if (!pill) return;
+      if (!pid) { pill.classList.add('hidden'); if (av) av.innerHTML = ''; return; }
+      pill.classList.remove('hidden');
+      const led = coinLedger(pid);
+      pill.classList.toggle('debt', led.balance < 0);
+      animateNumber(document.getElementById('hdr-coins-val'), shownCoins === null ? led.balance : shownCoins, led.balance);
+      shownCoins = led.balance;
+      const hd = heroData(pid);
+      if (av) av.innerHTML = `<div class="avatar-crop">${spriteHtml(heroSheet(heroLook(pid), hd.equipped, hd.owned), 1.6, { still: true })}</div>`;
+    }
+    function animateNumber(el, from, to) {
+      if (!el) return;
+      if (from === to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to.toLocaleString(); return; }
+      const t0 = performance.now(), dur = 700;
+      const step = now => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(from + (to - from) * e).toLocaleString();
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    function coinBurst(n) {
+      if (n <= 0) return;
+      const pill = document.getElementById('hdr-coins');
+      const plus = document.createElement('div');
+      plus.className = 'fx-plus';
+      plus.innerHTML = `+${n} ${coinSvg(24)}`;
+      document.body.appendChild(plus);
+      setTimeout(() => plus.remove(), 1700);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !pill || !pill.animate) return;
+      const pr = pill.getBoundingClientRect();
+      const cx = innerWidth / 2, cy = innerHeight * .45;
+      const count = Math.min(14, 4 + Math.ceil(n / 15));
+      for (let i = 0; i < count; i++) {
+        const c = document.createElement('div');
+        c.className = 'fx-coin';
+        c.innerHTML = coinSvg(20);
+        c.style.left = (cx - 10) + 'px'; c.style.top = (cy - 10) + 'px';
+        document.body.appendChild(c);
+        const ang = (Math.PI * 2 * i) / count, r = 60 + Math.random() * 50;
+        const bx = Math.cos(ang) * r, by = Math.sin(ang) * r - 30;
+        const tx = pr.left + pr.width / 2 - cx, ty = pr.top + pr.height / 2 - cy;
+        const anim = c.animate([
+          { transform: 'translate(0,0) scale(.3)', opacity: 0 },
+          { transform: `translate(${bx}px,${by}px) scale(1.2)`, opacity: 1, offset: .3 },
+          { transform: `translate(${bx * .8}px,${by * .8 - 10}px) scale(1.05)`, opacity: 1, offset: .5 },
+          { transform: `translate(${tx}px,${ty}px) scale(.5)`, opacity: .9 }
+        ], { duration: 1100 + i * 45, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
+        anim.onfinish = () => { c.remove(); pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump'); };
+      }
+    }
+
+    // ---------- HERO TAB ----------
+    function starsHtml(n, max = 3) { return `<span class="stars-row" aria-label="${n} of ${max} stars">${'<b>★</b>'.repeat(n)}${'<i>★</i>'.repeat(max - n)}</span>`; }
+    function rarityTag(r) { const x = RARITY[r] || RARITY.c; return `<span class="rarity ${x[1]}">${x[0]}</span>`; }
+    function itemThumb(item, pid) {
+      if (item.slot === 'scene') return `<div class="item-thumb scene-thumb">${sceneHtml({ scene: item.id, mini: true })}</div>`;
+      const hd = heroData(pid), eq = Object.assign({}, hd.equipped);
+      eq[item.slot] = item.id;
+      const owned = hd.owned.concat([item.id]);
+      if (item.slot === 'aura' || item.slot === 'trail') {
+        const sw = (item.colours || [item.glow === 'rainbow' ? '#ff3355' : item.glow]).map((c, i) => `<i style="left:${8 + i * 10}px;top:${50 + (i % 2) * 10}px;background:${c}"></i>`).join('');
+        return `<div class="item-thumb fx-thumb">${item.slot === 'aura' ? `<span class="aura-dot" style="background:${item.glow === 'rainbow' ? 'conic-gradient(#ff3355,#ffa300,#ffd447,#18b26b,#2f8cff,#8f6bff,#ff3355)' : item.glow}"></span>` : sw}${spriteHtml(heroSheet(heroLook(pid), hd.equipped, hd.owned), 2.2, { still: true })}</div>`;
+      }
+      return `<div class="item-thumb">${spriteHtml(heroSheet(heroLook(pid), eq, owned), 2.2, { still: true })}</div>`;
+    }
+
+    function renderHero(anim) {
+      const root = document.getElementById('hero-root');
+      if (!root) return;
+      const pid = currentHeroPid();
+      if (!pid) {
+        root.innerHTML = `<div class="pixel-card p-5 text-center space-y-2"><div class="text-lg font-extrabold">No hero for this account</div><p class="text-slate-300">Sign in with a player's username to see and dress their hero.</p></div>`;
+        return;
+      }
+      const p = state.players.find(x => x.id === pid);
+      const look = heroLook(pid), hd = heroData(pid), led = coinLedger(pid), tp = teamPetInfo(p.team);
+      const eq = Object.assign({}, hd.equipped);
+      const tryItem = heroTry && SHOP_BY_ID[heroTry];
+      if (tryItem) eq[tryItem.slot] = tryItem.id;
+      const levels = {}; Object.entries(eq).forEach(([slot, id]) => { levels[slot] = Math.max(1, itemLevel(hd, id)); });
+      const labels = [{ html: escapeHtml(p.name) }, { cls: 'right', html: `${escapeHtml(tp.team)} · ${PET_STAGES[tp.stage].name}` }];
+      if (tryItem) labels.push({ cls: 'try-banner', html: `Trying on: ${escapeHtml(tryItem.name)}` });
+      const seasonNote = rpgSeasonKey() === 'pre' ? `<p class="text-cyan-300 text-sm mt-2">Pre-season test coins reset to 0 on 1 Jan 2027.</p>` : '';
+
+      let html = `
+        <div class="pixel-card p-0 overflow-hidden hero-stage">
+          ${sceneHtml({ scene: eq.scene, look, equipped: eq, owned: hd.owned.concat(tryItem ? [tryItem.id] : []), levels, tall: true, pets: [{ team: p.team, stage: tp.stage, hat: tp.hat, skin: tp.skin, gear: tp.gear }], labels })}
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="coin-ico">${coinSvg(34)}</span>
+              <div>
+                <div class="text-2xl font-extrabold tabular-nums ${led.balance < 0 ? 'text-red-400' : 'text-yellow-300'}">${led.balance.toLocaleString()}</div>
+                <div class="text-slate-400 text-sm">${led.balance < 0 ? 'Coin debt: an activity was removed' : 'Coins to spend'}</div>
+              </div>
+            </div>
+            <button type="button" class="pixel-btn pixel-btn-dark btn-sm" data-h="ledger">How I earn</button>
+          </div>
+          <div id="hero-ledger" class="hidden px-4 pb-4">
+            <div class="ledger">
+              <span>${led.km.toFixed(2)} km × ${COINS_PER_KM}</span><span class="v">+${led.kmCoins}</span>
+              <span>${led.badges} badges × ${COINS_PER_BADGE}</span><span class="v">+${led.badgeCoins}</span>
+              <span>Streak bonus (best ${led.bestStreak} days)</span><span class="v">+${led.streakCoins}</span>
+              <span>Spent in shop</span><span class="v text-red-300">−${led.spent}</span>
+              <span>Given to team pet</span><span class="v text-pink-300">−${led.pledged}</span>
+              <span class="sum">Balance</span><span class="v sum">${led.balance}</span>
+            </div>
+            <p class="text-slate-400 text-sm mt-2">10 coins per km, run or walk. +25 per badge. Streaks: +10 for every 3 days in a row, +30 more for every 7. If the admin discards an activity, its coins are taken back.</p>
+            ${seasonNote}
+          </div>
+        </div>
+        <div class="seg" role="tablist">
+          <button type="button" role="tab" class="${heroSub === 'wardrobe' ? 'on' : ''}" data-hsub="wardrobe">My look</button>
+          <button type="button" role="tab" class="${heroSub === 'shop' ? 'on' : ''}" data-hsub="shop">Shop</button>
+          <button type="button" role="tab" class="${heroSub === 'pet' ? 'on' : ''}" data-hsub="pet">Team pet</button>
+        </div>
+        <div id="hero-panel">`;
+      if (heroSub === 'wardrobe') html += wardrobeHtml(pid, look, hd, led);
+      else if (heroSub === 'shop') html += shopHtml(pid, hd, led);
+      else html += petHtml(pid, p, tp, led);
+      html += '</div>';
+      root.innerHTML = html;
+      root.classList.toggle('anim-items', !!anim);
+      if (anim) animateIn(root);
+    }
+
+    function upgradeBtn(it, hd, led) {
+      if (NO_STARS.includes(it.slot)) return '';
+      const lvl = itemLevel(hd, it.id);
+      if (lvl >= 3) return '<span class="text-sm text-yellow-300 font-bold">Max level</span>';
+      const cost = starCost(it, lvl + 1), short = led.balance < cost;
+      return `<span class="pixel-btn ${short ? 'pixel-btn-dark' : 'pixel-btn-gold'} btn-sm" role="button" data-upgrade="${it.id}">★${lvl + 1} · ${cost.toLocaleString()}</span>`;
+    }
+
+    function wardrobeHtml(pid, look, hd, led) {
+      const sw = (key, list, label) => `<div class="swatches" role="group" aria-label="${label}">${list.map((c, i) => {
+        const val = key === 'skin' ? i : c;
+        const on = look[key] === val;
+        return `<button type="button" class="swatch ${on ? 'on' : ''}" style="background:${c}" data-look="${key}" data-val="${val}" aria-label="${label} ${i + 1}" aria-pressed="${on}"></button>`;
+      }).join('')}</div>`;
+      const hairOpts = HERO_HAIR_STYLES.map(s => {
+        const on = look.hair === s;
+        return `<button type="button" class="opt-card ${on ? 'on' : ''}" data-look="hair" data-val="${s}" aria-pressed="${on}">
+          <div class="opt-face">${spriteHtml(heroSheet(Object.assign({}, look, { hair: s }), {}, []), 2, { still: true })}</div><span>${HERO_HAIR_LABEL[s]}</span></button>`;
+      }).join('');
+      const owned = [...new Set(hd.owned.filter(id => !id.includes('@')))].map(id => SHOP_BY_ID[id]).filter(Boolean);
+      const ownedHtml = owned.length ? SHOP_CATS.map(cat => {
+        const items = owned.filter(i => i.slot === cat.id);
+        if (!items.length) return '';
+        return `<div class="space-y-2"><h4 class="text-sm font-bold text-slate-300">${cat.label}</h4><div class="item-grid">${items.map((it, i) => {
+          const on = hd.equipped[it.slot] === it.id, lvl = itemLevel(hd, it.id);
+          return `<div class="item-card owned ${on ? 'equipped' : ''}" style="--i:${i}">
+            ${itemThumb(it, pid)}<div class="nm">${escapeHtml(it.name)}</div>
+            ${NO_STARS.includes(it.slot) ? '' : starsHtml(lvl)}
+            <div class="flex flex-wrap justify-center gap-2">
+              <span class="pixel-btn ${on ? 'pixel-btn-green' : 'pixel-btn-dark'} btn-sm" role="button" data-${on ? 'unequip' : 'equip'}="${it.id}">${on ? 'Wearing' : 'Wear'}</span>
+              ${upgradeBtn(it, hd, led)}
+            </div></div>`;
+        }).join('')}</div></div>`;
+      }).join('') : `<p class="text-slate-300">Nothing bought yet. Earn coins by logging runs and walks, then visit the <button type="button" class="underline text-yellow-300 font-bold" data-hsub="shop">shop</button>.</p>`;
+      return `
+        <div class="pixel-card p-4 space-y-5">
+          <h3 class="card-title">Free style</h3>
+          <div class="space-y-2"><div class="field-label">Skin tone</div>${sw('skin', HERO_SKINS, 'Skin tone')}</div>
+          <div class="space-y-2"><div class="field-label">Hair or tudung</div><div class="opt-grid">${hairOpts}</div></div>
+          <div class="space-y-2"><div class="field-label">Hair or tudung colour</div>${sw('hairColour', HERO_HAIR_COLOURS, 'Hair colour')}</div>
+          <div class="space-y-2"><div class="field-label">T-shirt</div>${sw('top', HERO_TOP_COLOURS, 'T-shirt colour')}</div>
+          <div class="space-y-2"><div class="field-label">Shorts</div>${sw('shorts', HERO_SHORTS_COLOURS, 'Shorts colour')}</div>
+        </div>
+        <div class="pixel-card p-4 space-y-4">
+          <div class="flex items-baseline justify-between gap-2"><h3 class="card-title">My items</h3><span class="text-sm text-slate-400">${owned.length} owned</span></div>
+          <p class="text-sm text-slate-400">Upgrade an item to ★2 for gold trim and ★3 for a sparkle effect.</p>
+          ${ownedHtml}
+        </div>`;
+    }
+
+    function shopHtml(pid, hd, led) {
+      const chips = SHOP_CATS.map(c => `<button type="button" class="chip ${shopCat === c.id ? 'on' : ''}" data-cat="${c.id}">${c.label}</button>`).join('');
+      const items = SHOP_ITEMS.filter(i => i.slot === shopCat);
+      const cards = items.map((it, i) => {
+        const lvl = itemLevel(hd, it.id), owned = lvl > 0;
+        const on = hd.equipped[it.slot] === it.id, trying = heroTry === it.id;
+        const short = !owned && led.balance < it.price;
+        let action;
+        if (owned) action = `<div class="flex flex-wrap justify-center gap-2"><span class="pixel-btn ${on ? 'pixel-btn-green' : 'pixel-btn-dark'} btn-sm" role="button" data-${on ? 'unequip' : 'equip'}="${it.id}">${on ? 'Wearing' : 'Wear'}</span>${upgradeBtn(it, hd, led)}</div>`;
+        else if (trying) action = `<span class="pixel-btn ${short ? 'pixel-btn-dark' : 'pixel-btn-gold'} btn-sm" role="button" data-buy="${it.id}">${short ? `Need ${(it.price - led.balance).toLocaleString()} more` : `Buy · ${it.price.toLocaleString()}`}</span>`;
+        else action = `<span class="price ${short ? 'short' : ''}">${coinSvg(16)}${it.price.toLocaleString()}</span>`;
+        const tag = owned ? '' : `data-try="${it.id}"`;
+        return `<div class="item-card ${owned ? 'owned' : ''} ${on ? 'equipped' : ''} ${trying ? 'trying' : ''}" style="--i:${i}" ${tag} ${owned ? '' : 'role="button" tabindex="0"'}>
+          ${rarityTag(it.r)}${itemThumb(it, pid)}<div class="nm">${escapeHtml(it.name)}</div>${owned && !NO_STARS.includes(it.slot) ? starsHtml(lvl) : ''}${action}</div>`;
+      }).join('');
+      const hint = shopCat === 'scene' ? 'Scenes change the background behind your hero. KL Sunset is free.' : 'Tap an item to try it on, then tap Buy. Items are for looks only.';
+      return `
+        <div class="pixel-card p-4 space-y-3">
+          <div class="flex items-baseline justify-between gap-2"><h3 class="card-title">Item shop</h3><span class="text-sm text-slate-400">${led.balance.toLocaleString()} coins</span></div>
+          <div class="chip-row" role="tablist">${chips}</div>
+          <p class="text-sm text-slate-400">${hint}</p>
+          <div class="item-grid">${cards}</div>
+        </div>`;
+    }
+
+    function petHtml(pid, p, tp, led) {
+      const m = teamMeta(p.team);
+      const st = PET_STAGES[tp.stage], next = PET_STAGES[tp.stage + 1];
+      const pct = next ? Math.min(100, ((tp.km - st.km) / (next.km - st.km)) * 100) : 100;
+      const evo = PET_STAGES.map((s, i) => `<div class="${i <= tp.stage ? 'done' : ''} ${i === tp.stage ? 'now' : ''}">
+          <div class="evo-pet">${spriteHtml(petSheet(p.team, { stage: i }), 1.4, { still: true })}</div>
+          <b>${s.name}</b><span>${s.km} km</span></div>`).join('');
+      const myVote = slot => (tp.pet.votes[slot] || {})[pid];
+      const tally = (slot, id) => Object.values(tp.pet.votes[slot] || {}).filter(v => v === id).length;
+      const groups = [['hat', 'Hats'], ['gear', 'Accessories'], ['skin', 'Skins']];
+      const cards = groups.map(([slot, label]) => `<h4 class="text-sm font-bold text-slate-300 mt-2">${label}</h4><div class="item-grid">${PET_ITEMS.filter(it => it.slot === slot).map((it, i) => {
+        const pledges = tp.pet.pledges[it.id] || {};
+        const total = Object.values(pledges).reduce((s, v) => s + v, 0);
+        const unlocked = !!tp.pet.unlocked[it.id];
+        const mine = pledges[pid] || 0;
+        const remaining = Math.max(0, it.price - total);
+        const wearing = tp[slot] === it.id;
+        const o = { stage: Math.max(2, tp.stage), hat: tp.hat, gear: tp.gear, skin: tp.skin }; o[slot] = it.id;
+        const thumb = `<div class="item-thumb pet ${it.id === 'p_galaxy' ? 'galaxy' : ''}">${spriteHtml(petSheet(p.team, o), 2.4, { still: true })}</div>`;
+        let body;
+        if (unlocked) {
+          const voted = myVote(slot) === it.id;
+          body = `<span class="text-sm font-bold ${wearing ? 'text-green-300' : 'text-cyan-300'}">${wearing ? 'Wearing now' : 'Unlocked'}</span>
+            <span class="pixel-btn ${voted ? 'pixel-btn-green' : 'pixel-btn-dark'} btn-sm" role="button" data-vote="${slot}" data-item="${it.id}">${voted ? 'My vote' : 'Vote'} (${tally(slot, it.id)})</span>`;
+        } else {
+          body = `<div class="fund-bar" title="${total} of ${it.price}"><i style="width:${(total / it.price) * 100}%"></i></div>
+            <span class="price">${coinSvg(16)}${total.toLocaleString()} / ${it.price.toLocaleString()}</span>
+            ${mine ? `<span class="text-sm text-pink-300">You gave ${mine}</span>` : ''}
+            <span class="flex gap-2">
+              <span class="pixel-btn pixel-btn-pink btn-sm" role="button" data-pledge="${it.id}" data-amt="50">+50</span>
+              <span class="pixel-btn pixel-btn-gold btn-sm" role="button" data-pledge="${it.id}" data-amt="${remaining}">${remaining <= led.balance ? 'Finish' : 'Max'}</span>
+            </span>`;
+        }
+        return `<div class="item-card ${unlocked ? 'owned' : ''} ${wearing ? 'equipped' : ''}" style="--i:${i}">${rarityTag(it.r)}${thumb}<div class="nm">${escapeHtml(it.name)}</div>${body}</div>`;
+      }).join('')}</div>`).join('');
+      const members = tp.members.map(mb => {
+        const hd = heroData(mb.id);
+        const km = coinActs(mb.id).reduce((s, a) => s + (Number(a.distanceKm) || 0), 0);
+        return `<div class="member">${spriteHtml(heroSheet(heroLook(mb.id), hd.equipped, hd.owned), 1.8, { dur: .48 })}<div class="truncate font-bold ${mb.id === pid ? 'text-yellow-300' : ''}">${escapeHtml(mb.name)}</div><div class="text-slate-400">${km.toFixed(1)} km</div></div>`;
+      }).join('');
+      const noneVoted = slot => myVote(slot) === 'none';
+      return `
+        <div class="pixel-card p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="card-title ${m.text}">Team ${escapeHtml(p.team)} pet</h3>
+            <span class="stage-pill">${st.name}</span>
+          </div>
+          <p class="text-slate-300">One pet for the whole team. It grows and changes shape when anyone in the team runs or walks. Chip in coins to unlock looks, then vote on what it wears.</p>
+          <div class="evo">${evo}</div>
+          <div>
+            <div class="flex justify-between text-sm"><span>Team distance <strong class="text-white">${tp.km.toFixed(1)} km</strong></span><span class="text-slate-400">${next ? `${(next.km - tp.km).toFixed(1)} km to ${next.name}` : 'Max level'}</span></div>
+            <div class="fund-bar big"><i style="width:${pct}%"></i></div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <span class="pixel-btn ${noneVoted('hat') ? 'pixel-btn-green' : 'pixel-btn-dark'} btn-sm" role="button" data-vote="hat" data-item="none">Vote no hat</span>
+            <span class="pixel-btn ${noneVoted('gear') ? 'pixel-btn-green' : 'pixel-btn-dark'} btn-sm" role="button" data-vote="gear" data-item="none">Vote no accessory</span>
+            <span class="pixel-btn ${noneVoted('skin') ? 'pixel-btn-green' : 'pixel-btn-dark'} btn-sm" role="button" data-vote="skin" data-item="none">Vote normal skin</span>
+          </div>
+        </div>
+        <div class="pixel-card p-4 space-y-2">
+          <h3 class="card-title text-pink-300">Team pet shop</h3>
+          ${cards}
+        </div>
+        <div class="pixel-card p-4 space-y-2">
+          <h3 class="card-title">Team roster (${tp.members.length})</h3>
+          <div class="member-row">${members || '<span class="text-slate-400">No members yet.</span>'}</div>
+        </div>`;
+    }
+
+    function buyLocal(hd, id, cost, slot) {
+      hd.owned.push(id);
+      hd.purchases.push({ id, cost, at: new Date().toISOString() });
+      if (slot) hd.equipped[slot] = id.split('@')[0];
+    }
+    function heroAction(e) {
+      const t = e.target.closest('[data-hsub],[data-look],[data-cat],[data-try],[data-buy],[data-equip],[data-unequip],[data-upgrade],[data-pledge],[data-vote],[data-h]');
+      if (!t) return;
+      const pid = currentHeroPid();
+      if (!pid) return;
+      const hd = heroData(pid);
+      if (t.dataset.h === 'ledger') { document.getElementById('hero-ledger').classList.toggle('hidden'); return; }
+      if (t.dataset.hsub) { heroSub = t.dataset.hsub; heroTry = null; renderHero(true); return; }
+      if (t.dataset.cat) { shopCat = t.dataset.cat; heroTry = null; renderHero(true); return; }
+      if (t.dataset.look) {
+        const look = heroLook(pid);
+        look[t.dataset.look] = t.dataset.look === 'skin' ? Number(t.dataset.val) : t.dataset.val;
+        saveState(); renderHero(); renderHeaderRpg(); return;
+      }
+      if (t.dataset.buy) {
+        e.stopPropagation();
+        const it = SHOP_BY_ID[t.dataset.buy], led = coinLedger(pid);
+        if (!it || hd.owned.includes(it.id)) return;
+        if (led.balance < it.price) { showToast(`Need ${it.price - led.balance} more coins`); return; }
+        buyLocal(hd, it.id, it.price, it.slot);
+        heroTry = null;
+        saveState(); renderHero(); renderHeaderRpg();
+        showToast(`Bought ${it.name}`);
+        return;
+      }
+      if (t.dataset.upgrade) {
+        e.stopPropagation();
+        const it = SHOP_BY_ID[t.dataset.upgrade], lvl = itemLevel(hd, it.id), led = coinLedger(pid);
+        if (!it || lvl < 1 || lvl >= 3) return;
+        const cost = starCost(it, lvl + 1);
+        if (led.balance < cost) { showToast(`Need ${cost - led.balance} more coins`); return; }
+        buyLocal(hd, `${it.id}@${lvl + 1}`, cost, it.slot);
+        saveState(); renderHero(); renderHeaderRpg();
+        showToast(`${it.name} upgraded to ★${lvl + 1}`);
+        return;
+      }
+      if (t.dataset.try) { heroTry = heroTry === t.dataset.try ? null : t.dataset.try; renderHero(); return; }
+      if (t.dataset.equip) { const it = SHOP_BY_ID[t.dataset.equip]; hd.equipped[it.slot] = it.id; saveState(); renderHero(); renderHeaderRpg(); return; }
+      if (t.dataset.unequip) { const it = SHOP_BY_ID[t.dataset.unequip]; delete hd.equipped[it.slot]; saveState(); renderHero(); renderHeaderRpg(); return; }
+      const p = state.players.find(x => x.id === pid);
+      if (t.dataset.pledge) {
+        const it = PET_ITEM_BY_ID[t.dataset.pledge], pet = petData(p.team), led = coinLedger(pid);
+        if (!it || pet.unlocked[it.id]) return;
+        const total = Object.values(pet.pledges[it.id] || {}).reduce((s, v) => s + v, 0);
+        const amt = Math.min(Number(t.dataset.amt) || 0, led.balance, it.price - total);
+        if (amt <= 0) { showToast(led.balance <= 0 ? 'No coins to give yet' : 'Already funded'); return; }
+        pet.pledges[it.id] = pet.pledges[it.id] || {};
+        pet.pledges[it.id][pid] = (pet.pledges[it.id][pid] || 0) + amt;
+        if (total + amt >= it.price) {
+          pet.unlocked[it.id] = new Date().toISOString();
+          pet.votes[it.slot] = pet.votes[it.slot] || {};
+          pet.votes[it.slot][pid] = it.id;
+          showToast(`Unlocked ${it.name} for Team ${p.team}`);
+        } else showToast(`Gave ${amt} coins to the team pet`);
+        saveState(); renderHero(); renderHeaderRpg();
+        return;
+      }
+      if (t.dataset.vote) {
+        const pet = petData(p.team);
+        pet.votes[t.dataset.vote] = pet.votes[t.dataset.vote] || {};
+        pet.votes[t.dataset.vote][pid] = t.dataset.item;
+        saveState(); renderHero();
+        showToast('Vote saved');
+      }
+    }
+
+    // ---------- generic UI helpers ----------
+    function animateIn(el) {
+      if (!el) return;
+      [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 6)));
+      el.classList.remove('tab-enter'); void el.offsetWidth; el.classList.add('tab-enter');
+    }
+    function labelTable(tbodyId, cls) {
+      const tb = document.getElementById(tbodyId);
+      if (!tb) return;
+      const table = tb.closest('table');
+      table.classList.add('mcards', cls);
+      const apply = () => {
+        const hs = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+        tb.querySelectorAll('tr').forEach(tr => [...tr.children].forEach((td, i) => td.setAttribute('data-label', hs[i] || '')));
+      };
+      apply();
+      new MutationObserver(apply).observe(tb, { childList: true });
+    }
+
+    (function initRpg() {
+      rpgRoot();
+      labelTable('leaderboard-body', 'lb');
+      labelTable('activity-log-body', 'log');
+      labelTable('review-body', 'rv');
+      document.querySelectorAll('.tab-btn [data-icon]').forEach(s => { s.innerHTML = pxIcon(s.dataset.icon); });
+      document.getElementById('btn-logout-ico').innerHTML = pxIcon('logout');
+      document.getElementById('hdr-coin-ico').innerHTML = coinSvg(20);
+      document.getElementById('tab-hero').addEventListener('click', heroAction);
+      document.getElementById('tab-hero').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-try],[role="button"]')) { e.preventDefault(); e.target.click(); } });
+      document.getElementById('hdr-coins').addEventListener('click', () => document.querySelector('.tab-btn[data-tab="hero"]').click());
+
+      const demoLook = { skin: 2, hair: 'tudung', hairColour: '#1e7f9c', top: '#ff4d6d', shorts: '#26335c' };
+      document.getElementById('auth-scene').innerHTML = sceneHtml({
+        scene: 'sc_kl', look: demoLook, equipped: { trail: 't_sparkle', shoes: 's_neon', neck: 'n_medal' }, heroScale: 3.4,
+        pets: ALL_TEAMS.map(t => ({ team: t, stage: 2 })), petScale: 2.2,
+        petLeft: i => i < 2 ? `calc(50% - ${150 - i * 62}px)` : `calc(50% + ${70 + (i - 2) * 62}px)`
+      });
+      document.body.classList.toggle('auth-mode', !document.getElementById('auth-gate').classList.contains('hidden'));
+
+      const baseRenderAll = renderAll;
+      renderAll = function () {
+        baseRenderAll();
+        document.body.classList.remove('auth-mode');
+        renderHeaderRpg();
+        if (activeTab === 'hero') renderHero();
+      };
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        document.body.classList.add('auth-mode'); shownCoins = null; heroTry = null;
+        document.getElementById('team-battle').classList.remove('hidden');
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-tab');
+        document.getElementById('team-battle').classList.toggle('hidden', id !== 'board');
+        window.scrollTo({ top: 0 });
+        if (id === 'hero') { heroTry = null; renderHero(true); }
+        else animateIn(document.getElementById(`tab-${id}`));
+      }));
+
+      document.addEventListener('submit', e => {
+        if (e.target.id !== 'form-activity') return;
+        const pid = (session && session.role === 'user' && session.playerId) ? session.playerId : document.getElementById('act-player').value;
+        if (!pid || pid !== currentHeroPid()) return;
+        const before = coinLedger(pid).balance;
+        setTimeout(() => {
+          const gain = coinLedger(pid).balance - before;
+          if (gain > 0) coinBurst(gain);
+        }, 60);
+      }, true);
+    })();
+
+    // =====================================================================
+    // SUPABASE CLOUD (shared data for everyone)
+    // Fill in the two values below from Supabase > Project Settings > API.
+    // The publishable (anon) key is meant to be public: Row Level Security
+    // in 'supabase setup.sql' decides what each signed-in player may do.
+    // =====================================================================
+    const SUPABASE_URL = 'https://wncjuumkbhopfbkkgpyf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_93g54OZqgKRMGOT2MVcvyQ_AJBP9ibe';
+    const AUTH_EMAIL_DOMAIN = 'lavigoamigos.github.io'; // internal login id only; no email is ever sent
+
+    const cloudConfigured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(SUPABASE_URL) && SUPABASE_KEY.length > 20;
+    const sb = (cloudConfigured && window.supabase) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    }) : null;
+    let cloudUser = null, cloudIsAdmin = false, cloudSnap = null, cloudChain = Promise.resolve(), cloudLastBadge = null;
+
+    function authEmail(username) {
+      const bytes = new TextEncoder().encode(String(username).trim().toLowerCase());
+      return 'u' + [...bytes].map(b => b.toString(16).padStart(2, '0')).join('') + '@' + AUTH_EMAIL_DOMAIN;
+    }
+    function cloudMsg(e) {
+      const m = (e && (e.message || e.error_description || e.msg)) || String(e);
+      if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'NO INTERNET CONNECTION';
+      if (/row-level security|permission denied|NOT ALLOWED/i.test(m)) return 'NOT ALLOWED FOR THIS ACCOUNT';
+      return m.replace(/^.*?:\s*(?=[A-Z ]{6,})/, '').slice(0, 90);
+    }
+    function isTyping() {
+      const a = document.activeElement;
+      return !!a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+    }
+    async function selectAll(table, orderCols) {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        let q = sb.from(table).select('*');
+        orderCols.forEach(c => { q = q.order(c); });
+        const { data, error } = await q.range(from, from + 999);
+        if (error) throw error;
+        out.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return out;
+    }
+
+    // ---------- load everything this player is allowed to see into `state` ----------
+    async function cloudLoad() {
+      const [pl, pv, ac, wt, looks, eqs, pur, pled, votes] = await Promise.all([
+        selectAll('players', ['created_at', 'id']), selectAll('player_private', ['id']),
+        selectAll('activities', ['id']), selectAll('weigh_ins', ['id']),
+        selectAll('hero_looks', ['player_id']), selectAll('hero_equipped', ['player_id', 'season']),
+        selectAll('purchases', ['id']), selectAll('pet_pledges', ['id']), selectAll('pet_votes', ['season', 'slot', 'player_id'])
+      ]);
+      const fl = await sb.rpc('badge_flags');
+      if (fl.error) throw fl.error;
+      const adm = await sb.from('admins').select('user_id');
+      if (adm.error) throw adm.error;
+      cloudIsAdmin = (adm.data || []).some(r => cloudUser && r.user_id === cloudUser.id);
+
+      const priv = Object.fromEntries(pv.map(r => [r.id, r]));
+      const flags = Object.fromEntries((fl.data || []).map(r => [r.player_id, r]));
+      const num = v => (v === null || v === undefined || v === '') ? undefined : Number(v);
+      const players = pl.map(r => {
+        const o = { id: r.id, name: r.username, team: r.team, yearlyDistAim: num(r.year_km_aim), totalWtLossAim: num(r.wt_loss_aim), targetLongRunKm: num(r.long_run_km) };
+        const p = priv[r.id];
+        if (p) Object.assign(o, { fullName: p.full_name, email: p.email, gender: p.gender, dob: p.dob, heightCm: num(p.height_cm), startWeightKg: num(p.start_weight_kg) });
+        else if (flags[r.id]) {
+          const f = flags[r.id];
+          o._flags = { checkIns: f.check_ins, wlHit1: f.wl_hit1, wlHit2: f.wl_hit2, wlHit3: f.wl_hit3, wlScaleChamp: f.wl_scale_champ, didBirthdayRun: f.did_birthday_run };
+        }
+        return o;
+      });
+      const activities = ac.map(r => ({
+        id: r.id, playerId: r.player_id, date: r.date, type: r.type, distanceKm: Number(r.distance_km), durationMin: Number(r.duration_min),
+        note: r.note || '', proofDataUrl: r.proof_path ? 'sb:' + r.proof_path : null, proofPath: r.proof_path,
+        verified: !!r.verified, source: r.source, gps: r.gps || undefined, uploadedAt: r.uploaded_at, uploadedLocalDate: r.uploaded_local_date
+      }));
+      const weighIns = wt.map(r => ({ id: r.id, playerId: r.player_id, date: r.date, weightKg: Number(r.weight_kg) }));
+
+      const rpg = { looks: {}, seasons: {} };
+      looks.forEach(r => { rpg.looks[r.player_id] = r.look || {}; });
+      const season = k => (rpg.seasons[k] = rpg.seasons[k] || { heroes: {}, pets: {} });
+      const hero = (k, pid) => (season(k).heroes[pid] = season(k).heroes[pid] || { owned: [], equipped: {}, purchases: [] });
+      const pet = (k, t) => (season(k).pets[t] = season(k).pets[t] || { pledges: {}, unlocked: {}, votes: {} });
+      eqs.forEach(r => { hero(r.season, r.player_id).equipped = r.equipped || {}; });
+      pur.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).forEach(r => {
+        const h = hero(r.season, r.player_id);
+        if (!h.owned.includes(r.item_id)) h.owned.push(r.item_id);
+        h.purchases.push({ id: r.item_id, cost: r.cost, at: r.created_at });
+      });
+      const totals = {};
+      pled.sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))).forEach(r => {
+        const p = pet(r.season, r.team);
+        p.pledges[r.item_id] = p.pledges[r.item_id] || {};
+        p.pledges[r.item_id][r.player_id] = (p.pledges[r.item_id][r.player_id] || 0) + r.amount;
+        const key = r.season + r.team + r.item_id;
+        totals[key] = (totals[key] || 0) + r.amount;
+        const it = PET_ITEM_BY_ID[r.item_id];
+        if (it && totals[key] >= it.price && !p.unlocked[r.item_id]) p.unlocked[r.item_id] = r.created_at;
+      });
+      votes.forEach(r => {
+        const p = pet(r.season, r.team);
+        p.votes[r.slot] = p.votes[r.slot] || {};
+        p.votes[r.slot][r.player_id] = r.item_id;
+      });
+
+      state = Object.assign(defaultState(), { players, activities, weighIns, rpg });
+      cloudSnap = cloudSnapshot();
+    }
+    function cloudSnapshot() {
+      return JSON.parse(JSON.stringify({
+        activities: state.activities.map(a => ({ id: a.id, verified: !!a.verified, proofPath: a.proofPath || null })),
+        weighIns: state.weighIns.map(w => ({ id: w.id, date: w.date, weightKg: w.weightKg, playerId: w.playerId })),
+        rpg: state.rpg || { looks: {}, seasons: {} }
+      }));
+    }
+
+    // ---------- push local changes (called from saveState) ----------
+    function cloudQueueSync() {
+      if (!sb || !cloudUser || !cloudSnap) return;
+      cloudChain = cloudChain.then(cloudSync).catch(e => console.error(e));
+    }
+    function cloudRefresh() {
+      if (!sb || !cloudUser) return;
+      cloudChain = cloudChain.then(async () => {
+        try { await cloudLoad(); if (session) renderAll(); } catch (e) { console.warn('refresh failed', e); }
+      });
+    }
+    async function must(p, what) {
+      const { data, error } = await p;
+      if (error) throw error;
+      if (what && Array.isArray(data) && data.length === 0) throw new Error(`NOT ALLOWED TO ${what}`);
+      return data;
+    }
+    async function cloudInsertActivity(a) {
+      if (!/_[0-9a-f]{6}$/.test(a.id)) a.id = `${a.id}_${cloudUser.id.slice(0, 6)}`;
+      if (a.proofDataUrl && a.proofDataUrl.startsWith('data:')) {
+        const path = `${a.playerId}/${a.id}.jpg`;
+        const blob = await (await fetch(a.proofDataUrl)).blob();
+        await must(sb.storage.from('proofs').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: true }));
+        a._localProof = a.proofDataUrl;
+        a.proofDataUrl = 'sb:' + path;
+        a.proofPath = path;
+      }
+      const row = {
+        id: a.id, player_id: a.playerId, date: a.date, type: a.type, distance_km: a.distanceKm, duration_min: a.durationMin,
+        note: (a.note || '').slice(0, 200) || null, proof_path: a.proofPath || null, source: a.source || 'manual', gps: a.gps || null
+      };
+      const data = await must(sb.from('activities').insert(row).select().single());
+      a.date = data.date; a.uploadedAt = data.uploaded_at; a.uploadedLocalDate = data.uploaded_local_date; a.verified = !!data.verified;
+    }
+    async function cloudSync() {
+      const me = cloudUser.id, snap = cloudSnap;
+      let reload = false;
+      try {
+        // activities
+        const prevA = new Map(snap.activities.map(a => [a.id, a]));
+        const curIds = new Set(state.activities.map(a => a.id));
+        for (const a of state.activities) {
+          if (!prevA.has(a.id)) await cloudInsertActivity(a);
+          else if (!!prevA.get(a.id).verified !== !!a.verified) await must(sb.from('activities').update({ verified: !!a.verified }).eq('id', a.id).select('id'), 'VERIFY');
+        }
+        for (const [id, a] of prevA) {
+          if (curIds.has(id)) continue;
+          await must(sb.from('activities').delete().eq('id', id).select('id'), 'DELETE');
+          if (a.proofPath) sb.storage.from('proofs').remove([a.proofPath]).catch(() => null);
+        }
+        // weigh-ins
+        const prevW = new Map(snap.weighIns.map(w => [w.id, w]));
+        const curW = new Set(state.weighIns.map(w => w.id));
+        for (const w of state.weighIns) {
+          const p = prevW.get(w.id);
+          if (!p) {
+            if (!/_[0-9a-f]{6}$/.test(w.id)) w.id = `${w.id}_${me.slice(0, 6)}`;
+            await must(sb.from('weigh_ins').insert({ id: w.id, player_id: w.playerId, date: w.date, weight_kg: w.weightKg }));
+          }
+          else if (p.date !== w.date || Number(p.weightKg) !== Number(w.weightKg)) await must(sb.from('weigh_ins').update({ date: w.date, weight_kg: w.weightKg }).eq('id', w.id).select('id'), 'EDIT');
+        }
+        for (const id of prevW.keys()) if (!curW.has(id)) await must(sb.from('weigh_ins').delete().eq('id', id).select('id'), 'DELETE');
+
+        // hero + team pet (own data only)
+        const rpg = state.rpg || { looks: {}, seasons: {} }, prpg = snap.rpg || { looks: {}, seasons: {} };
+        const k = rpgSeasonKey();
+        if (rpg.looks[me] && JSON.stringify(rpg.looks[me]) !== JSON.stringify(prpg.looks[me])) {
+          await must(sb.from('hero_looks').upsert({ player_id: me, look: rpg.looks[me], updated_at: new Date().toISOString() }));
+        }
+        const cs = rpg.seasons[k] || { heroes: {}, pets: {} }, ps = (prpg.seasons || {})[k] || { heroes: {}, pets: {} };
+        const ch = cs.heroes[me], ph = ps.heroes[me];
+        if (ch) {
+          const had = new Set(((ph && ph.purchases) || []).map(p => p.id));
+          for (const p of ch.purchases || []) if (!had.has(p.id)) { await must(sb.rpc('buy_item', { p_item: p.id })); reload = true; }
+          if (JSON.stringify(ch.equipped || {}) !== JSON.stringify((ph && ph.equipped) || {})) {
+            await must(sb.from('hero_equipped').upsert({ player_id: me, season: k, equipped: ch.equipped || {} }));
+          }
+        }
+        const mine = state.players.find(p => p.id === me);
+        const team = mine && mine.team;
+        const cp = team && cs.pets[team], pp = (team && ps.pets[team]) || { pledges: {}, votes: {} };
+        if (cp) {
+          for (const item of Object.keys(cp.pledges || {})) {
+            const delta = ((cp.pledges[item] || {})[me] || 0) - (((pp.pledges || {})[item] || {})[me] || 0);
+            if (delta > 0) { await must(sb.rpc('pledge', { p_item: item, p_amount: delta })); reload = true; }
+          }
+          for (const slot of Object.keys(cp.votes || {})) {
+            const v = (cp.votes[slot] || {})[me], pv = ((pp.votes || {})[slot] || {})[me];
+            if (v && v !== pv) await must(sb.from('pet_votes').upsert({ season: k, slot, player_id: me, team, item_id: v }));
+          }
+        }
+        // badge count (used by the server for the +25/badge coin rule)
+        if (mine) {
+          const bc = Math.min(69, computePlayerStats(mine).unlockedBadges.length);
+          if (bc !== cloudLastBadge) { await must(sb.from('players').update({ badge_count: bc }).eq('id', me)); cloudLastBadge = bc; }
+        }
+        cloudSnap = cloudSnapshot();
+      } catch (e) {
+        console.error('sync failed', e);
+        showToast('NOT SAVED: ' + cloudMsg(e));
+        reload = true;
+      }
+      if (reload) {
+        try { await cloudLoad(); renderAll(); } catch (e) { showToast('RELOAD FAILED: ' + cloudMsg(e)); }
+      }
+    }
+
+    async function cloudShowProof(act) {
+      const img = document.getElementById('modal-proof-img');
+      img.removeAttribute('src');
+      const local = act._localProof || ((act.proofDataUrl || '').startsWith('data:') ? act.proofDataUrl : null);
+      if (local) { img.src = local; return; }
+      if (!sb || !act.proofPath) return;
+      const { data, error } = await sb.storage.from('proofs').createSignedUrl(act.proofPath, 600);
+      if (error) showToast('PHOTO NOT AVAILABLE'); else img.src = data.signedUrl;
+    }
+
+    // ---------- sign in / register / sign out ----------
+    async function cloudEnter(welcome) {
+      await cloudLoad();
+      const me = state.players.find(p => p.id === cloudUser.id);
+      if (!me) {
+        setAuthMode('register');
+        showToast('FINISH REGISTERING YOUR PLAYER');
+        return false;
+      }
+      session = { role: cloudIsAdmin ? 'creator' : 'user', playerId: me.id };
+      activeTab = 'board';
+      enterApp();
+      if (welcome) showToast(`WELCOME BACK, ${me.name.toUpperCase()}!`);
+      cloudQueueSync();
+      return true;
+    }
+    function busy(form, on) {
+      form.querySelectorAll('button[type="submit"]').forEach(b => { b.disabled = on; b.dataset.label = b.dataset.label || b.textContent; b.textContent = on ? 'PLEASE WAIT…' : b.dataset.label; });
+    }
+    function cloudSetupBanner(msg) {
+      const card = document.getElementById('form-login').parentElement;
+      const div = document.createElement('div');
+      div.className = 'bg-red-950 border-2 border-red-400 p-3 text-red-200 text-base leading-tight';
+      div.innerHTML = msg;
+      card.prepend(div);
+    }
+
+    document.addEventListener('submit', async e => {
+      const f = e.target;
+      if (!['form-login', 'form-register', 'form-reset-pin'].includes(f.id)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (f.id === 'form-reset-pin') return;
+      if (!sb) { showToast('APP NOT CONNECTED TO SUPABASE YET'); return; }
+      const v = id => document.getElementById(id).value.trim();
+      busy(f, true);
+      try {
+        if (f.id === 'form-login') {
+          const { error } = await sb.auth.signInWithPassword({ email: authEmail(v('login-name')), password: document.getElementById('login-pin').value });
+          if (error) { showToast(/fetch/i.test(error.message) ? 'NO INTERNET CONNECTION' : 'WRONG USERNAME OR PASSWORD'); return; }
+          cloudUser = (await sb.auth.getUser()).data.user;
+          document.getElementById('login-pin').value = '';
+          await cloudEnter(true);
+        } else {
+          const name = v('reg-name'), pw = document.getElementById('reg-pin').value;
+          if (!/^[A-Za-z0-9 ._-]{2,24}$/.test(name)) { showToast('USERNAME: 2-24 LETTERS/NUMBERS'); return; }
+          if (pw.length < 6) { showToast('PASSWORD NEEDS 6+ CHARACTERS'); return; }
+          const r = await sb.auth.signUp({ email: authEmail(name), password: pw });
+          if (r.error) {
+            if (!/registered|exists/i.test(r.error.message)) throw r.error;
+            const s = await sb.auth.signInWithPassword({ email: authEmail(name), password: pw });
+            if (s.error) { showToast('USERNAME TAKEN — SIGN IN INSTEAD'); return; }
+          } else if (!r.data.session) {
+            showToast('ADMIN: TURN OFF "CONFIRM EMAIL" IN SUPABASE');
+            return;
+          }
+          cloudUser = (await sb.auth.getUser()).data.user;
+          const n = id => { const x = Number(v(id)); return isFinite(x) && v(id) !== '' ? x : null; };
+          const { data: team, error } = await sb.rpc('register_player', {
+            p_username: name, p_full_name: v('reg-fullname'), p_email: v('reg-email').toLowerCase(), p_gender: v('reg-gender'),
+            p_dob: v('reg-dob') || null, p_height_cm: n('reg-height'), p_weight_kg: n('reg-weight'),
+            p_year_km: n('reg-year-km'), p_wt_loss: n('reg-wt-loss'), p_long_run: n('reg-long-run')
+          });
+          if (error) throw error;
+          f.reset();
+          if (await cloudEnter(false)) showToast(`🎲 ${name.toUpperCase()} LOCKED INTO ${String(team).toUpperCase()}!`);
+        }
+      } catch (err) {
+        showToast(cloudMsg(err).toUpperCase());
+      } finally { busy(f, false); }
+    }, true);
+
+    document.addEventListener('click', async e => {
+      const t = e.target.closest('#btn-gen-pin, #btn-admin-reset-pin, #btn-change-pw');
+      if (!t) return;
+      e.preventDefault(); e.stopPropagation();
+      if (t.id === 'btn-gen-pin') {
+        const inp = document.getElementById('reg-pin');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+        t.textContent = inp.type === 'password' ? 'SHOW' : 'HIDE';
+        return;
+      }
+      if (!sb || !cloudUser) return;
+      if (t.id === 'btn-admin-reset-pin') {
+        const pid = getAccountPlayerId(), pl = state.players.find(x => x.id === pid);
+        const pw = document.getElementById('admin-reset-pin-input').value;
+        if (!pl) return;
+        if (pw.length < 6) { showToast('PASSWORD NEEDS 6+ CHARACTERS'); return; }
+        const { error } = await sb.rpc('admin_set_password', { p_player: pid, p_password: pw });
+        if (error) { showToast(cloudMsg(error).toUpperCase()); return; }
+        document.getElementById('admin-reset-pin-input').value = '';
+        showToast(`NEW PASSWORD SET FOR ${pl.name.toUpperCase()}`);
+        return;
+      }
+      if (t.id === 'btn-change-pw') {
+        if (getAccountPlayerId() !== cloudUser.id) { showToast('USE "SET PASSWORD" ABOVE FOR OTHER PLAYERS'); return; }
+        const pw = prompt('New password (at least 6 characters):');
+        if (pw === null) return;
+        if (pw.length < 6) { showToast('PASSWORD NEEDS 6+ CHARACTERS'); return; }
+        const { error } = await sb.auth.updateUser({ password: pw });
+        showToast(error ? cloudMsg(error).toUpperCase() : 'PASSWORD CHANGED');
+      }
+    }, true);
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      cloudChain = cloudChain.then(async () => {
+        if (sb) await sb.auth.signOut().catch(() => null);
+        cloudUser = null; cloudSnap = null; cloudIsAdmin = false; cloudLastBadge = null;
+        state = defaultState();
+      });
+    });
+
+    (async function initCloud() {
+      if (!cloudConfigured) {
+        cloudSetupBanner('<strong>Setup needed:</strong> paste the Supabase project URL and publishable key into <code>SUPABASE_URL</code> and <code>SUPABASE_KEY</code> near the end of index.html.');
+        return;
+      }
+      if (!sb) { cloudSetupBanner('Could not load the Supabase library. Check the internet connection and reload.'); return; }
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data && data.session) {
+          cloudUser = data.session.user;
+          showToast('LOADING…');
+          await cloudEnter(false);
+        }
+      } catch (e) { showToast('COULD NOT LOAD: ' + cloudMsg(e)); }
+      setInterval(() => { if (cloudUser && session && document.visibilityState === 'visible' && !isTyping()) cloudRefresh(); }, 120000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && cloudUser && session && !isTyping()) cloudRefresh();
+      });
+    })();
+
   </script>
 </body>
 </html>
