@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f1530" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>KakiLariED — Stepping Through 2027</title>
@@ -393,6 +396,12 @@
     .stage-hud { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }
     .stage-chip { pointer-events: auto; padding: 5px 11px; border-radius: 999px; background: rgba(8, 10, 24, .7); color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
     .stage-chip.speed { background: #1fb565; font-size: 15px; }
+    .stage-chip.music { border: 0; cursor: pointer; font-family: var(--font); }
+    .stage-chip.music.on { background: #8f6bff; }
+    .brand-mark { display: block; height: 30px; width: auto; image-rendering: pixelated; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; }
+    .auth-brand .brand-mark { height: 92px; margin: 0 auto 6px; }
+    @media (max-width: 430px) { .app-header .brand > span { display: none; } .app-header .brand-mark { height: 34px; } }
     .stage-chip.go { background: var(--accent); color: #2a1d00; border: 0; cursor: pointer; font-family: var(--font); }
     .stage-pop { position: absolute; z-index: 6; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 0 #000; pointer-events: none; animation: popword .9s var(--ease) forwards; }
     @keyframes popword { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -12px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
@@ -414,7 +423,7 @@
       <div id="auth-scene"></div>
       <div class="p-4 text-center space-y-2">
         <div class="hidden" id="auth-sprites" aria-hidden="true"></div>
-        <h1 class="pixel-font title-shine text-xl sm:text-2xl">KakiLariED</h1>
+        <div class="auth-brand"><svg class="brand-mark" viewBox="0 0 50 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1733" d="M16 0h6v1h-6zM15 1h1v1h-1zM22 1h1v1h-1zM35 1h7v1h-7zM14 2h1v1h-1zM23 2h1v1h-1zM34 2h1v1h-1zM42 2h1v1h-1zM13 3h1v1h-1zM24 3h1v1h-1zM33 3h1v1h-1zM43 3h1v1h-1zM13 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM32 4h1v1h-1zM43 4h1v1h-1zM13 5h1v1h-1zM24 5h1v1h-1zM32 5h1v1h-1zM41 5h1v1h-1zM43 5h1v1h-1zM13 6h1v1h-1zM25 6h1v1h-1zM32 6h1v1h-1zM43 6h1v1h-1zM14 7h1v1h-1zM21 7h1v1h-1zM23 7h2v1h-2zM32 7h1v1h-1zM44 7h1v1h-1zM15 8h1v1h-1zM22 8h1v1h-1zM32 8h1v1h-1zM41 8h1v1h-1zM43 8h1v1h-1zM14 9h3v1h-3zM19 9h3v1h-3zM31 9h2v1h-2zM42 9h1v1h-1zM12 10h3v1h-3zM20 10h1v1h-1zM23 10h3v1h-3zM30 10h1v1h-1zM40 10h2v1h-2zM10 11h2v1h-2zM15 11h1v1h-1zM20 11h1v1h-1zM22 11h1v1h-1zM26 11h1v1h-1zM30 11h4v1h-4zM40 11h1v1h-1zM42 11h3v1h-3zM9 12h1v1h-1zM15 12h1v1h-1zM20 12h2v1h-2zM26 12h1v1h-1zM29 12h2v1h-2zM34 12h1v1h-1zM40 12h2v1h-2zM45 12h1v1h-1zM8 13h1v1h-1zM13 13h2v1h-2zM20 13h1v1h-1zM24 13h2v1h-2zM28 13h1v1h-1zM34 13h1v1h-1zM39 13h2v1h-2zM45 13h1v1h-1zM8 14h1v1h-1zM11 14h2v1h-2zM19 14h1v1h-1zM23 14h1v1h-1zM27 14h1v1h-1zM32 14h2v1h-2zM39 14h1v1h-1zM43 14h2v1h-2zM7 15h1v1h-1zM11 15h1v1h-1zM19 15h4v1h-4zM27 15h1v1h-1zM30 15h2v1h-2zM38 15h1v1h-1zM42 15h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM23 16h1v1h-1zM26 16h1v1h-1zM30 16h1v1h-1zM38 16h4v1h-4zM7 17h1v1h-1zM10 17h2v1h-2zM23 17h1v1h-1zM26 17h1v1h-1zM29 17h1v1h-1zM42 17h1v1h-1zM8 18h1v1h-1zM11 18h3v1h-3zM23 18h1v1h-1zM26 18h1v1h-1zM29 18h2v1h-2zM42 18h1v1h-1zM9 19h2v1h-2zM14 19h6v1h-6zM24 19h1v1h-1zM27 19h1v1h-1zM30 19h3v1h-3zM42 19h1v1h-1zM9 20h1v1h-1zM15 20h1v1h-1zM19 20h1v1h-1zM24 20h1v1h-1zM28 20h2v1h-2zM33 20h6v1h-6zM43 20h1v1h-1zM7 21h2v1h-2zM14 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM28 21h1v1h-1zM34 21h1v1h-1zM38 21h1v1h-1zM43 21h1v1h-1zM5 22h2v1h-2zM13 22h1v1h-1zM20 22h1v1h-1zM24 22h4v1h-4zM33 22h1v1h-1zM39 22h1v1h-1zM43 22h1v1h-1zM4 23h1v1h-1zM12 23h1v1h-1zM20 23h1v1h-1zM24 23h2v1h-2zM32 23h1v1h-1zM39 23h1v1h-1zM43 23h2v1h-2zM2 24h2v1h-2zM11 24h1v1h-1zM20 24h1v1h-1zM23 24h1v1h-1zM31 24h1v1h-1zM39 24h1v1h-1zM45 24h1v1h-1zM1 25h1v1h-1zM9 25h2v1h-2zM20 25h3v1h-3zM30 25h1v1h-1zM39 25h1v1h-1zM46 25h1v1h-1zM0 26h1v1h-1zM7 26h2v1h-2zM20 26h1v1h-1zM28 26h2v1h-2zM39 26h1v1h-1zM46 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM19 27h1v1h-1zM26 27h2v1h-2zM40 27h6v1h-6zM1 28h5v1h-5zM19 28h1v1h-1zM25 28h1v1h-1zM20 29h5v1h-5z"/><path fill="#4a2e1f" d="M16 1h6v1h-6zM15 2h8v1h-8zM14 3h7v1h-7zM14 4h4v1h-4zM14 5h3v1h-3zM14 6h3v1h-3zM15 7h2v1h-2z"/><path fill="#f4f6fb" d="M35 2h7v1h-7zM34 3h9v1h-9zM33 4h6v1h-6zM42 4h1v1h-1zM33 5h5v1h-5zM34 6h4v1h-4zM34 7h4v1h-4zM34 8h5v1h-5zM35 9h5v1h-5zM31 10h9v1h-9zM34 11h6v1h-6zM35 12h4v1h-4z"/><path fill="#f1c27d" d="M21 3h3v1h-3zM18 4h4v1h-4zM23 4h1v1h-1zM39 4h3v1h-3zM18 5h6v1h-6zM38 5h3v1h-3zM42 5h1v1h-1zM17 6h8v1h-8zM38 6h5v1h-5zM17 7h4v1h-4zM22 7h1v1h-1zM38 7h6v1h-6zM16 8h6v1h-6zM39 8h2v1h-2zM42 8h1v1h-1zM40 9h2v1h-2zM16 10h2v1h-2zM16 11h1v1h-1zM9 13h2v1h-2zM9 14h2v1h-2zM8 15h3v1h-3zM8 16h2v1h-2zM8 17h2v1h-2zM9 18h2v1h-2zM28 19h2v1h-2z"/><path fill="#d39a5c" d="M17 5h1v1h-1zM17 9h2v1h-2zM23 11h3v1h-3zM22 12h4v1h-4zM43 12h2v1h-2zM21 13h3v1h-3zM44 13h1v1h-1zM20 14h3v1h-3z"/><path fill="#d9dde6" d="M33 6h1v1h-1zM33 7h1v1h-1zM33 8h1v1h-1zM33 9h2v1h-2zM39 12h1v1h-1zM35 13h3v1h-3zM44 24h1v1h-1z"/><path fill="#9aa5cc" d="M0 9h4v1h-4zM0 13h3v1h-3zM1 18h3v1h-3z"/><path fill="#a3193f" d="M15 10h1v1h-1zM18 10h2v1h-2zM12 11h3v1h-3zM17 11h3v1h-3zM10 12h5v1h-5zM16 12h4v1h-4zM31 12h3v1h-3zM11 13h2v1h-2zM15 13h5v1h-5zM29 13h5v1h-5zM38 13h1v1h-1zM13 14h6v1h-6zM28 14h4v1h-4zM34 14h5v1h-5zM12 15h7v1h-7zM28 15h2v1h-2zM32 15h6v1h-6zM11 16h12v1h-12zM27 16h3v1h-3zM31 16h7v1h-7zM12 17h11v1h-11zM27 17h2v1h-2zM30 17h12v1h-12zM14 18h9v1h-9zM27 18h2v1h-2zM31 18h11v1h-11zM20 19h4v1h-4zM33 19h9v1h-9zM20 20h4v1h-4zM39 20h4v1h-4zM21 21h3v1h-3zM39 21h4v1h-4zM21 22h3v1h-3zM40 22h3v1h-3zM40 23h3v1h-3z"/><path fill="#6e1029" d="M42 12h1v1h-1zM41 13h3v1h-3zM40 14h3v1h-3zM39 15h3v1h-3zM11 19h3v1h-3zM10 20h5v1h-5zM30 20h3v1h-3zM9 21h5v1h-5zM29 21h5v1h-5zM7 22h6v1h-6zM28 22h5v1h-5zM5 23h7v1h-7zM26 23h6v1h-6zM4 24h7v1h-7zM24 24h7v1h-7zM6 25h3v1h-3zM23 25h7v1h-7zM6 26h1v1h-1zM25 26h3v1h-3zM25 27h1v1h-1z"/><path fill="#ffffff" d="M21 23h3v1h-3zM21 24h2v1h-2zM40 24h4v1h-4zM40 25h6v1h-6z"/><path fill="#c9cfe0" d="M2 25h4v1h-4zM1 26h5v1h-5zM21 26h4v1h-4zM40 26h6v1h-6zM20 27h5v1h-5z"/><path fill="#9aa3b8" d="M1 27h5v1h-5zM20 28h5v1h-5z"/></svg></div><h1 class="pixel-font title-shine text-xl sm:text-2xl">KakiLariED</h1>
         <p class="pixel-font text-[10px] sm:text-xs text-cyan-300">Stepping Through 2027</p>
         <p class="text-slate-300 text-xl leading-tight">Every step counts - walk or run at your own pace!</p>
       </div>
@@ -548,7 +557,7 @@
       <div class="flex items-center gap-2 min-w-0">
         <div id="hdr-avatar" class="shrink-0" aria-hidden="true"></div>
         <div class="min-w-0">
-          <h1 class="pixel-font text-[13px] sm:text-base title-shine leading-snug">KakiLariED</h1>
+          <h1 class="pixel-font text-[13px] sm:text-base title-shine leading-snug"><span class="brand"><svg class="brand-mark" viewBox="0 0 50 32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1c1733" d="M16 0h6v1h-6zM15 1h1v1h-1zM22 1h1v1h-1zM35 1h7v1h-7zM14 2h1v1h-1zM23 2h1v1h-1zM34 2h1v1h-1zM42 2h1v1h-1zM13 3h1v1h-1zM24 3h1v1h-1zM33 3h1v1h-1zM43 3h1v1h-1zM13 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM32 4h1v1h-1zM43 4h1v1h-1zM13 5h1v1h-1zM24 5h1v1h-1zM32 5h1v1h-1zM41 5h1v1h-1zM43 5h1v1h-1zM13 6h1v1h-1zM25 6h1v1h-1zM32 6h1v1h-1zM43 6h1v1h-1zM14 7h1v1h-1zM21 7h1v1h-1zM23 7h2v1h-2zM32 7h1v1h-1zM44 7h1v1h-1zM15 8h1v1h-1zM22 8h1v1h-1zM32 8h1v1h-1zM41 8h1v1h-1zM43 8h1v1h-1zM14 9h3v1h-3zM19 9h3v1h-3zM31 9h2v1h-2zM42 9h1v1h-1zM12 10h3v1h-3zM20 10h1v1h-1zM23 10h3v1h-3zM30 10h1v1h-1zM40 10h2v1h-2zM10 11h2v1h-2zM15 11h1v1h-1zM20 11h1v1h-1zM22 11h1v1h-1zM26 11h1v1h-1zM30 11h4v1h-4zM40 11h1v1h-1zM42 11h3v1h-3zM9 12h1v1h-1zM15 12h1v1h-1zM20 12h2v1h-2zM26 12h1v1h-1zM29 12h2v1h-2zM34 12h1v1h-1zM40 12h2v1h-2zM45 12h1v1h-1zM8 13h1v1h-1zM13 13h2v1h-2zM20 13h1v1h-1zM24 13h2v1h-2zM28 13h1v1h-1zM34 13h1v1h-1zM39 13h2v1h-2zM45 13h1v1h-1zM8 14h1v1h-1zM11 14h2v1h-2zM19 14h1v1h-1zM23 14h1v1h-1zM27 14h1v1h-1zM32 14h2v1h-2zM39 14h1v1h-1zM43 14h2v1h-2zM7 15h1v1h-1zM11 15h1v1h-1zM19 15h4v1h-4zM27 15h1v1h-1zM30 15h2v1h-2zM38 15h1v1h-1zM42 15h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM23 16h1v1h-1zM26 16h1v1h-1zM30 16h1v1h-1zM38 16h4v1h-4zM7 17h1v1h-1zM10 17h2v1h-2zM23 17h1v1h-1zM26 17h1v1h-1zM29 17h1v1h-1zM42 17h1v1h-1zM8 18h1v1h-1zM11 18h3v1h-3zM23 18h1v1h-1zM26 18h1v1h-1zM29 18h2v1h-2zM42 18h1v1h-1zM9 19h2v1h-2zM14 19h6v1h-6zM24 19h1v1h-1zM27 19h1v1h-1zM30 19h3v1h-3zM42 19h1v1h-1zM9 20h1v1h-1zM15 20h1v1h-1zM19 20h1v1h-1zM24 20h1v1h-1zM28 20h2v1h-2zM33 20h6v1h-6zM43 20h1v1h-1zM7 21h2v1h-2zM14 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM28 21h1v1h-1zM34 21h1v1h-1zM38 21h1v1h-1zM43 21h1v1h-1zM5 22h2v1h-2zM13 22h1v1h-1zM20 22h1v1h-1zM24 22h4v1h-4zM33 22h1v1h-1zM39 22h1v1h-1zM43 22h1v1h-1zM4 23h1v1h-1zM12 23h1v1h-1zM20 23h1v1h-1zM24 23h2v1h-2zM32 23h1v1h-1zM39 23h1v1h-1zM43 23h2v1h-2zM2 24h2v1h-2zM11 24h1v1h-1zM20 24h1v1h-1zM23 24h1v1h-1zM31 24h1v1h-1zM39 24h1v1h-1zM45 24h1v1h-1zM1 25h1v1h-1zM9 25h2v1h-2zM20 25h3v1h-3zM30 25h1v1h-1zM39 25h1v1h-1zM46 25h1v1h-1zM0 26h1v1h-1zM7 26h2v1h-2zM20 26h1v1h-1zM28 26h2v1h-2zM39 26h1v1h-1zM46 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM19 27h1v1h-1zM26 27h2v1h-2zM40 27h6v1h-6zM1 28h5v1h-5zM19 28h1v1h-1zM25 28h1v1h-1zM20 29h5v1h-5z"/><path fill="#4a2e1f" d="M16 1h6v1h-6zM15 2h8v1h-8zM14 3h7v1h-7zM14 4h4v1h-4zM14 5h3v1h-3zM14 6h3v1h-3zM15 7h2v1h-2z"/><path fill="#f4f6fb" d="M35 2h7v1h-7zM34 3h9v1h-9zM33 4h6v1h-6zM42 4h1v1h-1zM33 5h5v1h-5zM34 6h4v1h-4zM34 7h4v1h-4zM34 8h5v1h-5zM35 9h5v1h-5zM31 10h9v1h-9zM34 11h6v1h-6zM35 12h4v1h-4z"/><path fill="#f1c27d" d="M21 3h3v1h-3zM18 4h4v1h-4zM23 4h1v1h-1zM39 4h3v1h-3zM18 5h6v1h-6zM38 5h3v1h-3zM42 5h1v1h-1zM17 6h8v1h-8zM38 6h5v1h-5zM17 7h4v1h-4zM22 7h1v1h-1zM38 7h6v1h-6zM16 8h6v1h-6zM39 8h2v1h-2zM42 8h1v1h-1zM40 9h2v1h-2zM16 10h2v1h-2zM16 11h1v1h-1zM9 13h2v1h-2zM9 14h2v1h-2zM8 15h3v1h-3zM8 16h2v1h-2zM8 17h2v1h-2zM9 18h2v1h-2zM28 19h2v1h-2z"/><path fill="#d39a5c" d="M17 5h1v1h-1zM17 9h2v1h-2zM23 11h3v1h-3zM22 12h4v1h-4zM43 12h2v1h-2zM21 13h3v1h-3zM44 13h1v1h-1zM20 14h3v1h-3z"/><path fill="#d9dde6" d="M33 6h1v1h-1zM33 7h1v1h-1zM33 8h1v1h-1zM33 9h2v1h-2zM39 12h1v1h-1zM35 13h3v1h-3zM44 24h1v1h-1z"/><path fill="#9aa5cc" d="M0 9h4v1h-4zM0 13h3v1h-3zM1 18h3v1h-3z"/><path fill="#a3193f" d="M15 10h1v1h-1zM18 10h2v1h-2zM12 11h3v1h-3zM17 11h3v1h-3zM10 12h5v1h-5zM16 12h4v1h-4zM31 12h3v1h-3zM11 13h2v1h-2zM15 13h5v1h-5zM29 13h5v1h-5zM38 13h1v1h-1zM13 14h6v1h-6zM28 14h4v1h-4zM34 14h5v1h-5zM12 15h7v1h-7zM28 15h2v1h-2zM32 15h6v1h-6zM11 16h12v1h-12zM27 16h3v1h-3zM31 16h7v1h-7zM12 17h11v1h-11zM27 17h2v1h-2zM30 17h12v1h-12zM14 18h9v1h-9zM27 18h2v1h-2zM31 18h11v1h-11zM20 19h4v1h-4zM33 19h9v1h-9zM20 20h4v1h-4zM39 20h4v1h-4zM21 21h3v1h-3zM39 21h4v1h-4zM21 22h3v1h-3zM40 22h3v1h-3zM40 23h3v1h-3z"/><path fill="#6e1029" d="M42 12h1v1h-1zM41 13h3v1h-3zM40 14h3v1h-3zM39 15h3v1h-3zM11 19h3v1h-3zM10 20h5v1h-5zM30 20h3v1h-3zM9 21h5v1h-5zM29 21h5v1h-5zM7 22h6v1h-6zM28 22h5v1h-5zM5 23h7v1h-7zM26 23h6v1h-6zM4 24h7v1h-7zM24 24h7v1h-7zM6 25h3v1h-3zM23 25h7v1h-7zM6 26h1v1h-1zM25 26h3v1h-3zM25 27h1v1h-1z"/><path fill="#ffffff" d="M21 23h3v1h-3zM21 24h2v1h-2zM40 24h4v1h-4zM40 25h6v1h-6z"/><path fill="#c9cfe0" d="M2 25h4v1h-4zM1 26h5v1h-5zM21 26h4v1h-4zM40 26h6v1h-6zM20 27h5v1h-5z"/><path fill="#9aa3b8" d="M1 27h5v1h-5zM20 28h5v1h-5z"/></svg><span>KakiLariED</span></span></h1>
           <p class="text-slate-300 text-base leading-none hidden sm:block">Every step counts - walk or run at your own pace!</p>
           <div class="hidden sm:flex items-center gap-1 mt-1" id="header-sprites" aria-hidden="true"></div>
         </div>
@@ -3772,6 +3781,128 @@
     })();
 
     // =====================================================================
+    // 8-BIT BACKGROUND MUSIC (Web Audio, generated live, no audio files)
+    // Calm loop when not running; when a GPS run is moving, a driving track
+    // whose tempo follows the runner's speed (about 110-180 BPM).
+    // Off by default; the choice is remembered on this phone.
+    // =====================================================================
+    const KL_MUSIC_KEY = 'kakilaried_music';
+    const Music = (() => {
+      let ctx = null, master = null, noiseBuf = null, timer = null;
+      let on = false, song = 'idle', step = 0, nextT = 0, bpm = 96;
+      const N = n => 440 * Math.pow(2, (n - 69) / 12);
+      const NOTE = s => { if (!s || s === '-') return null; const m = /^([A-G])(#?)(\d)$/.exec(s); return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0); };
+      const seq = str => str.trim().split(/\s+/).map(NOTE);
+      // 4 bars x 8 eighth-notes. Original tunes written for this app.
+      const SONGS = {
+        idle: {
+          lead: seq(`E5 - G5 - C6 - B5 A5   A5 - E5 - C5 - E5 G5   F5 - A5 - C6 - A5 F5   G5 - D5 - B4 - D5 -
+                     E5 - G5 - C6 - D6 E6   C6 - A5 - E5 - G5 A5   F5 A5 C6 A5 G5 - F5 E5  D5 - G5 - B4 - - -`),
+          bass: seq(`C3 - G3 - C3 - G3 -   A2 - E3 - A2 - E3 -   F2 - C3 - F2 - C3 -   G2 - D3 - G2 - B2 -`),
+          arp: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+          drums: 'h.h.h.h.', leadVol: .32, wave: 'square'
+        },
+        run: {
+          lead: seq(`A5 A5 C6 A5 E6 - D6 C6   C6 - A5 F5 A5 C6 D6 -   E6 - D6 C6 G5 - C6 D6   B5 - G5 B5 D6 - B5 G5
+                     A5 C6 E6 C6 A5 C6 E6 G6  F6 - E6 D6 C6 - A5 C6   G5 C6 E6 G6 E6 - D6 C6  B5 D6 G6 D6 B5 - D6 -`),
+          bass: seq(`A2 A3 A2 A3 A2 A3 A2 A3   F2 F3 F2 F3 F2 F3 F2 F3   C3 C4 C3 C4 C3 C4 C3 C4   G2 G3 G2 G3 G2 G3 G2 G3`),
+          arp: [[69, 72, 76], [65, 69, 72], [60, 64, 67], [67, 71, 74]],
+          drums: 'kh sh kh sh', leadVol: .3, wave: 'square'
+        }
+      };
+      function voice(type, freq, t, dur, vol, slideTo) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+        o.connect(g); g.connect(master);
+        o.start(t); o.stop(t + dur + .02);
+      }
+      function noise(t, dur, vol, hp) {
+        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = hp;
+        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+        s.connect(f); f.connect(g); g.connect(master);
+        s.start(t, Math.random() * .5); s.stop(t + dur + .02);
+      }
+      function playStep(t) {
+        const S = SONGS[song], e = 60 / bpm / 2;            // one eighth note
+        const i = step % S.lead.length, bar = Math.floor((step % 32) / 8);
+        const ln = S.lead[i];
+        if (ln) voice(S.wave, N(ln), t, e * .9, S.leadVol * .5);
+        const bn = S.bass[step % S.bass.length];
+        if (bn) voice('triangle', N(bn), t, e * (song === 'run' ? .8 : 1.8), .55);
+        const chord = S.arp[bar];                           // quiet arpeggio on 16ths
+        voice('square', N(chord[(step * 2) % 3]), t, e * .45, .05);
+        voice('square', N(chord[(step * 2 + 1) % 3]), t + e / 2, e * .45, .05);
+        const d = S.drums.replace(/ /g, '')[step % 8];
+        if (song === 'run') {
+          if (d === 'k') voice('sine', 150, t, .14, .9, 40);
+          if (d === 's') { noise(t, .12, .35, 1500); voice('triangle', 190, t, .06, .25); }
+          noise(t + e / 2, .03, .12, 7000);
+          if (d === 'h' || d === 'k') noise(t, .03, .14, 7000);
+        } else if (d === 'h') noise(t, .025, .06, 8000);
+      }
+      function tick() {
+        if (!ctx) return;
+        while (nextT < ctx.currentTime + .12) {
+          playStep(nextT);
+          nextT += 60 / bpm / 2;
+          step++;
+          if (step % 32 === 0) step = 0;
+        }
+      }
+      function ensure() {
+        if (ctx) return true;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        ctx = new AC();
+        master = ctx.createGain(); master.gain.value = .16; master.connect(ctx.destination);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const ch = noiseBuf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+        return true;
+      }
+      function start() {
+        if (!ensure()) return false;
+        if (ctx.state === 'suspended') ctx.resume();
+        if (!timer) { nextT = ctx.currentTime + .08; timer = setInterval(tick, 25); }
+        return true;
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } if (ctx && ctx.state === 'running') ctx.suspend(); }
+      function pause() { stop(); }
+      return {
+        get on() { return on; },
+        set(v) { on = !!v; try { localStorage.setItem(KL_MUSIC_KEY, on ? '1' : '0'); } catch (e) {} if (on) start(); else stop(); },
+        pause() { pause(); },
+        resumeIfOn() { if (on && !timer) start(); else if (on && ctx && ctx.state === 'suspended') ctx.resume(); },
+        // called every second with the live speed (km/h)
+        follow(kmh) {
+          const want = kmh >= 1 ? 'run' : 'idle';
+          if (want !== song) { song = want; step = 0; }
+          bpm = want === 'run' ? Math.max(110, Math.min(180, Math.round(110 + (kmh - 5) * 7))) : 96;
+        },
+        get bpm() { return bpm; }, get song() { return song; },
+        init() { try { on = localStorage.getItem(KL_MUSIC_KEY) === '1'; } catch (e) {} }
+      };
+    })();
+    Music.init();
+    function musicBtnHtml() { return `<button type="button" class="stage-chip music ${Music.on ? 'on' : ''}" data-music aria-pressed="${Music.on}">${Music.on ? '♪ Music on' : '♪ Music off'}</button>`; }
+    function refreshMusicButtons() { document.querySelectorAll('[data-music]').forEach(b => { b.outerHTML = musicBtnHtml(); }); }
+    document.addEventListener('click', e => {
+      if (e.target.closest('[data-music]')) { e.stopPropagation(); Music.set(!Music.on); refreshMusicButtons(); showToast(Music.on ? 'Music on' : 'Music off'); return; }
+      Music.resumeIfOn();          // browsers only allow sound after a tap
+    }, true);
+    document.addEventListener('visibilitychange', () => {
+      let running = false;
+      try { running = !!(gps && gps.status === 'running'); } catch (e) {}
+      if (document.visibilityState === 'hidden' && !running) Music.pause();   // keeps playing during a GPS run
+      else if (document.visibilityState === 'visible') Music.resumeIfOn();
+    });
+    setInterval(() => { if (!Music.on) return; let k = 0; try { k = stageKmh; } catch (e) {} Music.follow(k || 0); }, 1000);
+
+    // =====================================================================
     // KAKILARI RPG v5: coins, hero wardrobe/shop with star upgrades,
     // buyable run scenes, shared team pet with gear.
     // Coins are DERIVED from activities (10/km + badge + streak bonuses),
@@ -4347,7 +4478,7 @@
 
     // ---------- BOARD STAGE: tap hero = jump, tap pet = ride, both run at the live GPS speed ----------
     const STAGE_HS = 3.6, STAGE_PS = 4.6, STAGE_GROUND = 40;
-    let stageRide = false, stageSamples = [], stageKmh = 0, stageBucket = null;
+    let stageRide = false, stageSamples = [], stageKmh = 0, stageBucket = null, stageHinted = false;
     const stageKeys = {};
     function liveKmh() {
       if (typeof gps === 'undefined' || !gps || gps.status !== 'running') { stageSamples = []; return 0; }
@@ -4448,7 +4579,8 @@
         sc.insertAdjacentHTML('beforeend', `
           <div class="stage-actor pet ${aura} ${tp.skin === 'p_galaxy' ? 'galaxy' : ''}" role="button" tabindex="0" aria-label="Team pet: tap to ride"><div class="lift"><div class="shadow"></div>${spriteHtml(petS, geo.ps, { dur: 1.4 })}</div></div>
           <div class="stage-actor hero" role="button" tabindex="0" aria-label="Your hero: tap to jump"><div class="lift"><div class="shadow"></div>${spriteHtml(heroS, STAGE_HS, { dur: 1.4 })}</div></div>
-          <div class="stage-hud"><span class="left"></span><span class="stage-chip">Tap me · tap pet to ride</span></div>`);
+          <div class="stage-hud"><span class="left"></span>${musicBtnHtml()}</div>`);
+        if (!stageHinted) { stageHinted = true; setTimeout(() => stagePop(root, 'hero', 'Tap me!'), 1200); setTimeout(() => stagePop(root, 'pet', 'Ride me!'), 2600); }
         placeStage(root);
         applyStageTiming(root, stageTiming(stageKmh), stageKmh);
       });
