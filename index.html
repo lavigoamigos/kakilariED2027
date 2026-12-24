@@ -236,9 +236,10 @@
     @keyframes tickerScroll { to { transform: translateX(-100%); } }
 
     /* ============ SPRITES & SCENES ============ */
-    .spr { image-rendering: pixelated; image-rendering: crisp-edges; background-repeat: no-repeat; background-position: 0 0; animation: sprite var(--dur, .48s) steps(4) infinite; }
-    .spr.still { animation: none; }
-    @keyframes sprite { to { background-position-x: var(--sw); } }
+    .spr { overflow: hidden; flex-shrink: 0; }
+    .spr > i { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background-repeat: no-repeat; animation: sprite var(--dur, .48s) steps(4) infinite; will-change: transform; }
+    .spr.still > i { animation: none; }
+    @keyframes sprite { from { transform: translateX(0); } to { transform: translateX(-100%); } }
     .scene { position: relative; overflow: hidden; height: 280px; isolation: isolate; }
     .scene.mini { height: 72px; width: 100%; border-radius: 10px; }
     .scene.mini .layer { transform: scale(.6); transform-origin: bottom left; animation: none; }
@@ -278,7 +279,7 @@
     .scene .try-banner { top: auto; bottom: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #ec4c93; }
     .aura-champion .spr { filter: drop-shadow(0 0 6px rgba(255, 200, 61, .7)); }
     .aura-legend .spr { filter: drop-shadow(0 0 6px rgba(255, 122, 182, .8)) drop-shadow(0 0 12px rgba(63, 180, 255, .6)); }
-    .galaxy .spr { animation-name: sprite, galaxy; animation-duration: var(--dur, .5s), 4s; animation-timing-function: steps(4), linear; animation-iteration-count: infinite; }
+    .galaxy .spr { animation: galaxy 4s linear infinite; }
     .item-thumb.galaxy .spr { animation: galaxy 4s linear infinite; }
     @keyframes galaxy { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
 
@@ -372,8 +373,36 @@
     #gps-start { font-size: 17px; padding: 14px 26px; }
 
     @media (max-width: 640px) { .scene { height: 260px; } }
+    /* ============ BOARD STAGE (interactive hero + pet) ============ */
+    .stage-card { position: relative; }
+    .off-tab { display: none !important; }
+    .stage-card .scene { height: 300px; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .stage-card .scene.idle .layer, .stage-card .scene.idle .ground { animation-play-state: paused; }
+    .stage-actor { position: absolute; z-index: 3; transition: left .45s var(--ease), bottom .45s var(--ease); -webkit-tap-highlight-color: transparent; }
+    .stage-actor.hero { z-index: 4; }
+    .stage-actor .lift { transform-origin: 50% 100%; }
+    .stage-actor.hero.jump .lift { animation: hopup .65s cubic-bezier(.3, .8, .4, 1); }
+    @keyframes hopup { 0% { transform: translateY(0) scale(1.08, .9); } 12% { transform: translateY(-8px) scale(.94, 1.08); } 45% { transform: translateY(-86px) scale(1); } 80% { transform: translateY(0) scale(1); } 88% { transform: translateY(0) scale(1.1, .88); } 100% { transform: translateY(0) scale(1); } }
+    .stage-actor.hero.riding .lift { animation: ridebob var(--pdur, .5s) steps(1) infinite; }
+    @keyframes ridebob { 0% { transform: translateY(0); } 25% { transform: translateY(calc(var(--hop) * -2)); } 50% { transform: translateY(calc(var(--hop) * -3)); } 75% { transform: translateY(calc(var(--hop) * -1)); } }
+    .stage-actor.pet.bump .lift { animation: petbump .35s var(--ease); }
+    @keyframes petbump { 30% { transform: scale(1.08, .92); } 100% { transform: scale(1); } }
+    .stage-actor .shadow { position: absolute; bottom: -4px; left: 18%; right: 18%; height: 9px; border-radius: 50%; background: rgba(5, 3, 15, .35); }
+    .stage-actor.hero.riding .shadow { display: none; }
+    .stage-actor.hero.riding .spr { transform: scale(.84); transform-origin: 50% 100%; }
+    .stage-hud { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }
+    .stage-chip { pointer-events: auto; padding: 5px 11px; border-radius: 999px; background: rgba(8, 10, 24, .7); color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
+    .stage-chip.speed { background: #1fb565; font-size: 15px; }
+    .stage-chip.go { background: var(--accent); color: #2a1d00; border: 0; cursor: pointer; font-family: var(--font); }
+    .stage-pop { position: absolute; z-index: 6; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 0 #000; pointer-events: none; animation: popword .9s var(--ease) forwards; }
+    @keyframes popword { 0% { opacity: 0; transform: translate(-50%, 0) scale(.6); } 20% { opacity: 1; transform: translate(-50%, -12px) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
+      /* keep the characters alive: sprite frames and tap reactions are small and user-triggered */
+      .spr > i { animation: sprite var(--dur, .48s) steps(4) infinite !important; }
+      .stage-actor.hero.jump .lift { animation: hopup .65s ease !important; }
+      .stage-actor.hero.riding .lift { animation: ridebob var(--pdur, .5s) steps(1) infinite !important; }
     }
   </style>
 </head>
@@ -1248,31 +1277,22 @@
     // ---------- SHOP CATALOGUE (cosmetic only) ----------
     // r: c common, r rare, e epic, l legendary. Hero items (except dye and scenes) can be upgraded to 2 and 3 stars.
     const SHOP_CATS = [
-      { id: 'outfit', label: 'Outfits' }, { id: 'bottoms', label: 'Bottoms' }, { id: 'shoes', label: 'Shoes' },
-      { id: 'hat', label: 'Hats' }, { id: 'face', label: 'Face' }, { id: 'ears', label: 'Headphones' },
-      { id: 'neck', label: 'Neck' }, { id: 'back', label: 'Back' }, { id: 'wrist', label: 'Wrist' },
-      { id: 'aura', label: 'Auras' }, { id: 'trail', label: 'Trails' }, { id: 'dye', label: 'Hair dye' }, { id: 'scene', label: 'Scenes' }
+      { id: 'outfit', label: 'Outfits' }, { id: 'shoes', label: 'Shoes' }, { id: 'hat', label: 'Hats' },
+      { id: 'ears', label: 'Headphones' }, { id: 'neck', label: 'Neck' }, { id: 'scene', label: 'Scenes' }
     ];
     const SHOP_ITEMS = [
       { id: 'o_jersey', slot: 'outfit', name: 'Racing Jersey', price: 150, r: 'c', T: '#e0243f', kind: 'stripe' },
-      { id: 'o_hoodie', slot: 'outfit', name: 'Cosy Hoodie', price: 200, r: 'c', T: '#7d7a92', kind: 'hoodie', long: true },
+      { id: 'o_hoodie', slot: 'outfit', name: 'Cosy Hoodie', price: 200, r: 'c', T: '#7d7a92', kind: 'hoodie', long: true, pants: '#26264a', pantsLong: true, stripe: '#f4f4f4' },
       { id: 'o_singlet', slot: 'outfit', name: 'Marathon Bib', price: 250, r: 'c', T: '#1d6fe0', kind: 'bib', bare: true },
-      { id: 'o_scrubs', slot: 'outfit', name: 'ED Scrubs Teal', price: 300, r: 'r', T: '#1fa38a', kind: 'scrubs' },
-      { id: 'o_scrubs_navy', slot: 'outfit', name: 'ED Scrubs Navy', price: 300, r: 'r', T: '#24366e', kind: 'scrubs' },
-      { id: 'o_scrubs_wine', slot: 'outfit', name: 'ED Scrubs Wine', price: 300, r: 'r', T: '#7d1f3f', kind: 'scrubs' },
+      { id: 'o_scrubs', slot: 'outfit', name: 'ED Scrubs Green', price: 300, r: 'r', T: '#8fd9a8', kind: 'scrubs', pants: true },
+      { id: 'o_scrubs_navy', slot: 'outfit', name: 'ED Scrubs Navy', price: 300, r: 'r', T: '#24366e', kind: 'scrubs', pants: true },
+      { id: 'o_scrubs_wine', slot: 'outfit', name: 'ED Scrubs Burgundy', price: 300, r: 'r', T: '#7d1f3f', kind: 'scrubs', pants: true },
       { id: 'o_hivis', slot: 'outfit', name: 'Hi-Vis Vest', price: 350, r: 'r', T: '#d9ff2e', kind: 'hivis' },
       { id: 'o_harimau', slot: 'outfit', name: 'Harimau Jersey', price: 400, r: 'r', T: '#ffd000', kind: 'tiger' },
-      { id: 'o_bajukurung', slot: 'outfit', name: 'Baju Kurung', price: 600, r: 'e', T: '#e85d9e', kind: 'kurung', long: true },
-      { id: 'o_bajumelayu', slot: 'outfit', name: 'Baju Melayu', price: 600, r: 'e', T: '#1e7f9c', kind: 'melayu', long: true },
-      { id: 'o_whitecoat', slot: 'outfit', name: 'White Coat', price: 700, r: 'e', T: '#f2f4f8', kind: 'coat', long: true },
-      { id: 'o_hero', slot: 'outfit', name: 'Super Suit', price: 800, r: 'e', T: '#d8173f', kind: 'super', long: true },
+      { id: 'o_bajukurung', slot: 'outfit', name: 'Baju Kurung', price: 600, r: 'e', T: '#e85d9e', kind: 'kurung', long: true, pants: true, skirt: 'long', floral: true },
+      { id: 'o_bajumelayu', slot: 'outfit', name: 'Baju Melayu', price: 600, r: 'e', T: '#1e7f9c', kind: 'melayu', long: true, pants: true, pantsLong: true, samping: '#b8860b' },
+      { id: 'o_whitecoat', slot: 'outfit', name: 'White Coat', price: 700, r: 'e', T: '#f2f4f8', kind: 'coat', long: true, pants: '#24366e', pantsLong: true },
       { id: 'o_gold', slot: 'outfit', name: 'Golden Kit', price: 2000, r: 'l', T: '#ffc400', kind: 'stripe' },
-      { id: 'b_track', slot: 'bottoms', name: 'Track Pants', price: 150, r: 'c', B: '#26264a', long: true, stripe: '#f4f4f4' },
-      { id: 'b_leggings', slot: 'bottoms', name: 'Leggings', price: 150, r: 'c', B: '#18181c', long: true },
-      { id: 'b_scrubpants', slot: 'bottoms', name: 'Scrub Pants', price: 150, r: 'c', B: '#1fa38a', long: true },
-      { id: 'b_skort', slot: 'bottoms', name: 'Running Skirt', price: 200, r: 'c', B: '#ff86b7', skirt: 'short' },
-      { id: 'b_kain', slot: 'bottoms', name: 'Kain Batik', price: 300, r: 'r', B: '#7a3fb0', skirt: 'long', batik: true },
-      { id: 'b_samping', slot: 'bottoms', name: 'Samping', price: 500, r: 'e', B: '#b8860b', samping: true },
       { id: 's_neon', slot: 'shoes', name: 'Neon Kicks', price: 200, r: 'c', F: '#5cff3d' },
       { id: 's_pink', slot: 'shoes', name: 'Bubblegum', price: 200, r: 'c', F: '#ff86b7' },
       { id: 's_trail', slot: 'shoes', name: 'Trail Shoes', price: 300, r: 'c', F: '#8a5a2b', lace: '#ffa300' },
@@ -1284,37 +1304,14 @@
       { id: 'h_beanie', slot: 'hat', name: 'Beanie', price: 200, r: 'c', X: '#8f6bff' },
       { id: 'h_bucket', slot: 'hat', name: 'Bucket Hat', price: 250, r: 'c', X: '#6fae4c' },
       { id: 'h_party', slot: 'hat', name: 'Party Hat', price: 250, r: 'r', X: '#ff86b7' },
-      { id: 'h_surgcap', slot: 'hat', name: 'Theatre Cap', price: 300, r: 'r', X: '#3aa0d8' },
+      { id: 'h_surgcap', slot: 'hat', name: 'Theatre Cap', price: 300, r: 'r', X: '#8fd9a8' },
       { id: 'h_songkok', slot: 'hat', name: 'Songkok', price: 300, r: 'r', X: '#16161a' },
       { id: 'h_crown', slot: 'hat', name: 'Royal Crown', price: 2500, r: 'l', X: GOLD },
-      { id: 'f_glasses', slot: 'face', name: 'Round Glasses', price: 200, r: 'c', X: '#3b2a20' },
-      { id: 'f_shades', slot: 'face', name: 'Shades', price: 250, r: 'c', X: '#151515' },
-      { id: 'f_mask', slot: 'face', name: 'Face Mask', price: 150, r: 'c', X: '#9fd3e6' },
-      { id: 'f_star', slot: 'face', name: 'Star Shades', price: 600, r: 'r', X: '#ff4fa3' },
       { id: 'e_phones', slot: 'ears', name: 'Headphones', price: 450, r: 'r', X: '#30344a', cup: '#ff4d6d' },
       { id: 'e_gamer', slot: 'ears', name: 'Glow Headset', price: 900, r: 'e', X: '#1b1b2a', cup: '#39e6ff' },
       { id: 'n_medal', slot: 'neck', name: 'Finisher Medal', price: 500, r: 'r', X: GOLD },
       { id: 'n_stetho', slot: 'neck', name: 'Stethoscope', price: 400, r: 'r', X: '#2b2b33' },
       { id: 'n_scarf', slot: 'neck', name: 'Team Scarf', price: 250, r: 'c', X: '#ff4d6d' },
-      { id: 'k_backpack', slot: 'back', name: 'Backpack', price: 300, r: 'c', X: '#ff8a00' },
-      { id: 'k_cape', slot: 'back', name: 'Hero Cape', price: 1500, r: 'e', X: '#d8173f' },
-      { id: 'k_wings', slot: 'back', name: 'Angel Wings', price: 2500, r: 'l', X: '#ffffff' },
-      { id: 'k_jetpack', slot: 'back', name: 'Jetpack', price: 3000, r: 'l', X: '#9aa3b8' },
-      { id: 'w_watch', slot: 'wrist', name: 'Smart Watch', price: 250, r: 'c', X: '#2b2b33' },
-      { id: 'w_goldwatch', slot: 'wrist', name: 'Gold Watch', price: 800, r: 'e', X: GOLD },
-      { id: 'a_gold', slot: 'aura', name: 'Gold Aura', price: 1000, r: 'e', glow: '#ffd447' },
-      { id: 'a_fire', slot: 'aura', name: 'Fire Aura', price: 1500, r: 'e', glow: '#ff6a2a' },
-      { id: 'a_ice', slot: 'aura', name: 'Ice Aura', price: 1500, r: 'e', glow: '#7fe3ff' },
-      { id: 'a_rainbow', slot: 'aura', name: 'Rainbow Aura', price: 3000, r: 'l', glow: 'rainbow' },
-      { id: 't_sparkle', slot: 'trail', name: 'Sparkles', price: 300, r: 'c', colours: ['#ffd447', '#fff6c8'] },
-      { id: 't_bubbles', slot: 'trail', name: 'Bubbles', price: 300, r: 'c', colours: ['#9fe3ff', '#e8fbff'], round: true },
-      { id: 't_hearts', slot: 'trail', name: 'Hearts', price: 400, r: 'r', colours: ['#ff86b7', '#ff3355'], heart: true },
-      { id: 't_fire', slot: 'trail', name: 'Fire', price: 800, r: 'e', colours: ['#ffa300', '#ff3355', '#ffd447'] },
-      { id: 't_rainbow', slot: 'trail', name: 'Rainbow', price: 1500, r: 'l', colours: ['#ff3355', '#ffa300', '#ffd447', '#18b26b', '#2f8cff', '#8f6bff'] },
-      { id: 'd_pink', slot: 'dye', name: 'Neon Pink', price: 150, r: 'c', H: '#ff4fa3' },
-      { id: 'd_blue', slot: 'dye', name: 'Electric Blue', price: 150, r: 'c', H: '#2fb8ff' },
-      { id: 'd_silver', slot: 'dye', name: 'Silver Fox', price: 150, r: 'c', H: '#c9cfe0' },
-      { id: 'd_fire', slot: 'dye', name: 'Fire Red', price: 250, r: 'r', H: '#ff3b1f' },
       { id: 'sc_klcc', slot: 'scene', name: 'KLCC Night', price: 500, r: 'r' },
       { id: 'sc_putra', slot: 'scene', name: 'Putrajaya Bridge', price: 800, r: 'e' },
       { id: 'sc_beach', slot: 'scene', name: 'Beach Run', price: 800, r: 'e' },
@@ -1328,19 +1325,21 @@
 
     // ---------- HERO drawing ----------
     const HERO_W = 32, HERO_H = 44, HY = 4; // HY = headroom for tall hats
-    function sparkle(b, x, y) { P(b, x, y, '#ffffff'); P(b, x - 1, y, '#fff3a6'); P(b, x + 1, y, '#fff3a6'); P(b, x, y - 1, '#fff3a6'); P(b, x, y + 1, '#fff3a6'); }
+    function sparkle(b, x, y, c = '#fff3a6', core = '#ffffff') { P(b, x, y, core); P(b, x - 1, y, c); P(b, x + 1, y, c); P(b, x, y - 1, c); P(b, x, y + 1, c); }
     const SLOT_ANCHOR = { outfit: [13, 22], bottoms: [11, 29], shoes: [13, 37], hat: [21, 3], face: [22, 11], ears: [7, 9], neck: [17, 24], back: [4, 20], wrist: [6, 26], aura: [26, 16], trail: [3, 34] };
 
     function drawHero(b, ox, look, eq, lv, f) {
       look = Object.assign({}, DEFAULT_LOOK, look || {});
+      const modest = look.hair === 'tudung';   // covers aurat: long sleeves, long pants or long skirt
       const it = s => (eq[s] && SHOP_BY_ID[eq[s]]) || null;
       const L = (s) => lv[s] || 1;
       const bob = [0, -1, 0, -1][f], liftL = [2, 0, 0, 0][f], liftR = [0, 0, 2, 0][f];
       const armL = [1, 0, -2, 0][f], armR = [-2, 0, 1, 0][f];
       const y = v => v + HY + bob, X = v => ox + v;
       const skin = HERO_SKINS[look.skin] || HERO_SKINS[1], skS = shade(skin, -.16), skH = shade(skin, .25);
-      const o = it('outfit'), bt = it('bottoms'), sh = it('shoes'), hat = it('hat'), face = it('face'), ears = it('ears');
+      const o = it('outfit'), sh = it('shoes'), hat = it('hat'), face = it('face'), ears = it('ears');
       const neck = it('neck'), back = it('back'), wrist = it('wrist'), dye = it('dye');
+      const bt = o && o.pants ? { B: o.pants === true ? (o.skirt ? o.T : shade(o.T, -.08)) : o.pants, long: !!(o.pantsLong || (o.pants === true && !o.skirt)), skirt: o.skirt, floral: o.floral, stripe: o.stripe, samping: o.samping } : null;
       const top = o ? o.T : look.top, topS = shade(top, -.25), topH = shade(top, .22);
       const bot = bt ? bt.B : look.shorts, botS = shade(bot, -.25);
       const hairC = dye ? dye.H : look.hairColour, hairS = shade(hairC, -.3), hairH = shade(hairC, .3);
@@ -1369,15 +1368,15 @@
       }
 
       // --- legs and shoes ---
-      const longLeg = bt && (bt.long || bt.skirt === 'long');
-      const legC = bt && bt.long ? bot : skin, legS = bt && bt.long ? botS : skS;
+      const coverLegs = (bt && bt.long) || (modest && !(bt && bt.skirt === 'long'));
+      const legC = coverLegs ? bot : skin, legS = coverLegs ? botS : skS;
       const legTop = y(31);
       [[11, liftL], [17, liftR]].forEach(([lx, lift]) => {
         const bottom = 36 + HY - lift; // feet planted relative to the ground, not the bob
         R(b, X(lx), legTop, 4, bottom - legTop, legC);
         R(b, X(lx + 3), legTop, 1, bottom - legTop, legS);
         if (bt && bt.stripe) R(b, X(lx), legTop, 1, bottom - legTop, bt.stripe);
-        if (bt && bt.long && L('bottoms') >= 2) R(b, X(lx), legTop, 1, bottom - legTop, GOLD);
+        if (bt && bt.long && L('outfit') >= 2) R(b, X(lx), legTop, 1, bottom - legTop, GOLD);
         const sx = lx - 1;
         RR(b, X(sx), bottom, 6, 3, shoeC);
         R(b, X(sx), bottom + 2, 6, 1, L('shoes') >= 2 ? GOLD : '#d8d8e0');
@@ -1390,14 +1389,14 @@
       // --- bottoms ---
       if (bt && bt.skirt === 'long') {
         R(b, X(9), y(27), 14, 9 - bob, bot); R(b, X(20), y(27), 3, 9 - bob, botS);
-        if (bt.batik) for (let i = 0; i < 4; i++) { P(b, X(11 + i * 3), y(30 + (i % 2) * 3), '#ffd447'); P(b, X(12 + i * 3), y(29 + (i % 2) * 3), '#ff86b7'); }
-        if (L('bottoms') >= 2) R(b, X(9), y(35) - bob, 14, 1, GOLD);
+        if (bt.floral) for (let i = 0; i < 4; i++) { P(b, X(11 + i * 3), y(30 + (i % 2) * 3), '#fff3a6'); P(b, X(12 + i * 3), y(31 + (i % 2) * 3), '#ffffff'); }
+        if (L('outfit') >= 2) R(b, X(9), y(35) - bob, 14, 1, GOLD);
       } else if (bt && bt.skirt === 'short') {
         R(b, X(10), y(27), 12, 2, bot); R(b, X(9), y(29), 14, 3, bot); R(b, X(9), y(31), 14, 1, botS);
-        if (L('bottoms') >= 2) R(b, X(9), y(31), 14, 1, GOLD);
+        if (L('outfit') >= 2) R(b, X(9), y(31), 14, 1, GOLD);
       } else {
         R(b, X(10), y(27), 12, 3, bot); R(b, X(10), y(30), 5, 1, bot); R(b, X(17), y(30), 5, 1, bot); R(b, X(20), y(27), 2, 4, botS);
-        if (bt && bt.samping) { R(b, X(9), y(26), 14, 4, bt.B); for (let i = 0; i < 7; i++) P(b, X(10 + i * 2), y(27 + i % 2), '#ffe7a0'); R(b, X(9), y(29), 14, 1, '#7a5a10'); }
+        if (bt && bt.samping) { R(b, X(9), y(26), 14, 5, bt.samping); for (let i = 0; i < 7; i++) P(b, X(10 + i * 2), y(27 + (i % 2) * 2), '#ffe7a0'); R(b, X(9), y(30), 14, 1, '#7a5a10'); }
         if (!bt && L('outfit') >= 3) { /* nothing */ }
       }
 
@@ -1412,7 +1411,7 @@
       if (kind === 'stripe') { R(b, X(10), y(22), 12, 2, L('outfit') >= 2 ? GOLD : '#ffffff'); R(b, X(15), y(19), 2, 1, '#ffffff'); }
       if (kind === 'hoodie') { R(b, X(10), y(18), 12, 2, topS); R(b, X(12), y(24), 8, 2, topS); P(b, X(14), y(20), '#ffffff'); P(b, X(17), y(20), '#ffffff'); P(b, X(14), y(21), '#ffffff'); P(b, X(17), y(21), '#ffffff'); }
       if (kind === 'bib') { RR(b, X(12), y(21), 8, 5, '#ffffff'); R(b, X(14), y(22), 1, 3, '#222'); R(b, X(16), y(22), 2, 1, '#222'); R(b, X(17), y(23), 1, 2, '#222'); R(b, X(16), y(24), 1, 1, '#222'); }
-      if (kind === 'scrubs') { TRI(b, X(13), y(19), X(19), y(19), X(16), y(23), skS); R(b, X(12), y(23), 3, 2, topH); P(b, X(13), y(22), '#2f8cff'); }
+      if (kind === 'scrubs') { TRI(b, X(13), y(19), X(19), y(19), X(16), y(23), modest ? topS : skS); R(b, X(12), y(23), 3, 2, topH); P(b, X(13), y(22), '#2f8cff'); }
       if (kind === 'hivis') { R(b, X(10), y(22), 12, 1, '#c9cfe0'); R(b, X(10), y(25), 12, 1, '#c9cfe0'); R(b, X(15), y(19), 2, 8, '#ff8a00'); }
       if (kind === 'tiger') { for (let i = 0; i < 4; i++) { P(b, X(11 + i * 3), y(21 + i % 2), '#1b1b1b'); P(b, X(12 + i * 3), y(22 + i % 2), '#1b1b1b'); P(b, X(11 + i * 3), y(25 - i % 2), '#1b1b1b'); } }
       if (kind === 'kurung') { for (let i = 0; i < 5; i++) { P(b, X(11 + i * 2), y(23 + (i % 2) * 3), '#fff3a6'); P(b, X(12 + i * 2), y(25 + (i % 2) * 2), '#ffffff'); } R(b, X(14), y(19), 4, 1, topS); }
@@ -1425,11 +1424,13 @@
       if (back && back.id === 'k_cape') { P(b, X(11), y(19), GOLD); P(b, X(20), y(19), GOLD); }
 
       // --- arms ---
-      const sleeve = o && o.bare ? skin : top, sleeveLen = o && o.long ? 6 : 3;
+      const inner = shade(top, -.35);   // long inner sleeve (manset) under short-sleeved tops
+      const sleeve = o && o.bare ? (modest ? inner : skin) : top, sleeveLen = (o && o.long) || modest ? 6 : 3;
       [[7, armL], [22, armR]].forEach(([ax, sw]) => {
         R(b, X(ax), y(19 + sw), 3, 7, skin);
         R(b, X(ax), y(19 + sw), 3, sleeveLen, sleeve);
-        R(b, X(ax + 2), y(19 + sw), 1, sleeveLen, o && o.bare ? skS : topS);
+        R(b, X(ax + 2), y(19 + sw), 1, sleeveLen, o && o.bare ? (modest ? shade(inner, -.2) : skS) : topS);
+        if (modest && !(o && o.long) && !(o && o.bare)) R(b, X(ax), y(22 + sw), 3, 3, inner);
         R(b, X(ax), y(25 + sw), 3, 2, skS);
       });
       if (wrist) { const wc = wrist.X, t2 = L('wrist') >= 2; R(b, X(7), y(24 + armL), 3, 1, wc); P(b, X(8), y(24 + armL), t2 ? '#7fe3ff' : (wrist.id === 'w_goldwatch' ? '#fff3a6' : '#39e6ff')); }
@@ -1513,6 +1514,14 @@
           const fb = pbuf(HERO_W, HERO_H);
           drawHero(fb, 0, look, equipped || {}, lv, f);
           outlineBuf(fb);
+          // epic / legendary shoes: animated sparkles or sparks around the feet
+          const shoe = equipped && equipped.shoes && SHOP_BY_ID[equipped.shoes];
+          if (shoe && (shoe.r === 'e' || shoe.r === 'l')) {
+            const fx = { s_bolt: ['#7fe3ff', '#ffffff'], s_gold: ['#ffd447', '#fff9c4'], s_rocket: ['#ff6a2a', '#ffd447'] }[shoe.id] || ['#ffd447', '#ffffff'];
+            const spots = [[[6, 36], [26, 33]], [[9, 32], [24, 38]], [[5, 39], [27, 36]], [[8, 34], [25, 31]]][f];
+            spots.forEach(([sx, sy]) => sparkle(fb, sx, sy + HY - 2, fx[0], fx[1]));
+            if (shoe.r === 'l') { P(fb, 3 + f, 41, fx[1]); P(fb, 28 - f, 40, fx[0]); }
+          }
           // 3-star items twinkle
           if (f % 2 === 0) Object.entries(lv).forEach(([slot, l]) => { if (l >= 3 && SLOT_ANCHOR[slot]) { const [ax, ay] = SLOT_ANCHOR[slot]; sparkle(fb, ax + (f ? 1 : 0), ay + HY - 2); } });
           fb.p.forEach((c, i) => { if (c) b.p[(Math.floor(i / HERO_W)) * b.w + f * HERO_W + (i % HERO_W)] = c; });
@@ -1668,7 +1677,7 @@
     function spriteHtml(sheet, scale, opts = {}) {
       const w = sheet.fw * scale, h = sheet.fh * scale;
       const cls = ['spr', opts.still ? 'still' : '', opts.cls || ''].join(' ');
-      return `<div class="${cls}" style="width:${w}px;height:${h}px;background-image:url('${sheet.url}');background-size:${w * sheet.frames}px ${h}px;--sw:${-w * sheet.frames}px;${opts.dur ? `--dur:${opts.dur}s;` : ''}${opts.style || ''}" aria-hidden="true"></div>`;
+      return `<div class="${cls}" style="width:${w}px;height:${h}px;${opts.dur ? `--dur:${opts.dur}s;` : ''}${opts.style || ''}" aria-hidden="true"><i style="width:${w * sheet.frames}px;height:${h}px;background-image:url('${sheet.url}');background-size:${w * sheet.frames}px ${h}px"></i></div>`;
     }
     // compatibility helpers used by the original code (team badges etc.)
     function petSvg(team, opts = {}) { return spriteHtml(petSheet(team, { stage: opts.stage === undefined ? 2 : opts.stage, hat: opts.hat }), (opts.size || 36) / PET_W, { still: true, style: 'display:inline-block;vertical-align:middle' }); }
@@ -3782,7 +3791,9 @@
     function heroData(pid) {
       const s = rpgSeason();
       if (!s.heroes[pid]) s.heroes[pid] = { owned: [], equipped: {}, purchases: [] };
-      return s.heroes[pid];
+      const hd = s.heroes[pid];
+      Object.keys(hd.equipped).forEach(k => { if (!SHOP_BY_ID[hd.equipped[k]]) delete hd.equipped[k]; }); // retired items
+      return hd;
     }
     function heroLook(pid) {
       const r = rpgRoot();
@@ -3965,7 +3976,7 @@
       }
       (opts.pets || []).forEach((p, i) => {
         const sheet = petSheet(p.team, { stage: p.stage, hat: p.hat, gear: p.gear, skin: p.skin });
-        const ps = opts.petScale || 3.5;
+        const ps = opts.petScale || 4.4;
         const left = opts.petLeft ? opts.petLeft(i) : `calc(50% + ${heroW * .32}px)`;
         const aura = p.stage >= 4 ? 'aura-legend' : p.stage >= 3 ? 'aura-champion' : '';
         const galaxy = p.skin === 'p_galaxy' ? 'galaxy' : '';
@@ -4160,7 +4171,7 @@
           <div class="space-y-2"><div class="field-label">Hair or tudung</div><div class="opt-grid">${hairOpts}</div></div>
           <div class="space-y-2"><div class="field-label">Hair or tudung colour</div>${sw('hairColour', HERO_HAIR_COLOURS, 'Hair colour')}</div>
           <div class="space-y-2"><div class="field-label">T-shirt</div>${sw('top', HERO_TOP_COLOURS, 'T-shirt colour')}</div>
-          <div class="space-y-2"><div class="field-label">Shorts</div>${sw('shorts', HERO_SHORTS_COLOURS, 'Shorts colour')}</div>
+          <div class="space-y-2"><div class="field-label">${look.hair === 'tudung' ? 'Long pants (covers aurat with tudung)' : 'Shorts'}</div>${sw('shorts', HERO_SHORTS_COLOURS, 'Shorts or pants colour')}</div>
         </div>
         <div class="pixel-card p-4 space-y-4">
           <div class="flex items-baseline justify-between gap-2"><h3 class="card-title">My items</h3><span class="text-sm text-slate-400">${owned.length} owned</span></div>
@@ -4334,6 +4345,152 @@
       }
     }
 
+    // ---------- BOARD STAGE: tap hero = jump, tap pet = ride, both run at the live GPS speed ----------
+    const STAGE_HS = 3.6, STAGE_PS = 4.6, STAGE_GROUND = 40;
+    let stageRide = false, stageSamples = [], stageKmh = 0, stageBucket = null;
+    const stageKeys = {};
+    function liveKmh() {
+      if (typeof gps === 'undefined' || !gps || gps.status !== 'running') { stageSamples = []; return 0; }
+      const now = Date.now();
+      stageSamples.push([now, gps.distM]);
+      stageSamples = stageSamples.filter(s => now - s[0] <= 15000);
+      const a = stageSamples[0], b = stageSamples[stageSamples.length - 1];
+      const dt = (b[0] - a[0]) / 1000;
+      return dt >= 3 ? Math.max(0, (b[1] - a[1]) / dt * 3.6) : 0;
+    }
+    function stageTiming(kmh) {
+      if (kmh < 1) return { idle: true, hero: 1.4, pet: 1.4, layer: 1 };
+      const k = Math.min(kmh, 25);
+      return { idle: false, hero: Math.max(.2, Math.min(.9, 4.2 / (k + 1.5))), pet: Math.max(.2, Math.min(.9, 4.6 / (k + 1.5))), layer: Math.max(.3, Math.min(3, 9 / k)) };
+    }
+    function stageGeometry(team, stage) {
+      // pets are drawn big on the stage: young pets get extra zoom so they can carry the hero, but still grow with each stage
+      const s = PET_STAGES[stage].scale, ps = STAGE_PS * (2 - s), [bx, by] = PET_DEFS[team].back;
+      const backX = 16 + (bx - 16) * s, backY = PY + 33 - (33 - by) * s;
+      const petW = PET_W * ps, heroW = HERO_W * STAGE_HS;
+      return {
+        ps,
+        petLeft: `calc(32% - ${Math.round(petW / 2)}px)`, heroLeft: `calc(72% - ${Math.round(heroW / 2)}px)`,
+        rideLeft: `calc(32% - ${Math.round(petW / 2)}px + ${Math.round(backX * ps - heroW / 2)}px)`,
+        rideBottom: Math.round(STAGE_GROUND + (PET_H - backY) * ps - 15 * STAGE_HS),
+        hop: s * ps
+      };
+    }
+    function stagePop(root, actor, text) {
+      const sc = root.querySelector('.scene'), a = root.querySelector(`.stage-actor.${actor}`);
+      if (!sc || !a) return;
+      const r = a.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'stage-pop'; el.textContent = text;
+      el.style.left = (r.left - sr.left + r.width / 2) + 'px';
+      el.style.top = Math.max(8, r.top - sr.top - 6) + 'px';
+      sc.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+    function restartAnim(el) { if (!el) return; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+    function placeStage(root) {
+      const hero = root.querySelector('.stage-actor.hero'), pet = root.querySelector('.stage-actor.pet');
+      if (!hero || !pet) return;
+      const g = JSON.parse(root.dataset.geo || '{}');
+      pet.style.left = g.petLeft;
+      pet.style.bottom = STAGE_GROUND + 'px';
+      hero.style.left = stageRide ? g.rideLeft : g.heroLeft;
+      hero.style.bottom = (stageRide ? g.rideBottom : STAGE_GROUND) + 'px';
+      hero.style.setProperty('--hop', g.hop + 'px');
+      hero.classList.toggle('riding', stageRide);
+      hero.querySelector('.spr').classList.toggle('still', stageRide);
+      restartAnim(pet.querySelector('.spr > i'));
+      restartAnim(hero.querySelector('.lift'));
+    }
+    function stageChipHtml(root, kmh) {
+      if (kmh >= 1) return `<span class="stage-chip speed">🏃 ${kmh.toFixed(1)} km/h</span>`;
+      if (typeof gps !== 'undefined' && gps && gps.status === 'running') return '<span class="stage-chip">Move to make us run…</span>';
+      return root.id === 'board-stage' ? '<button type="button" class="stage-chip go" data-stage-go>▶ Start a GPS run</button>' : '';
+    }
+    function applyStageTiming(root, t, kmh) {
+      const sc = root.querySelector('.scene');
+      if (!sc) return;
+      sc.classList.toggle('idle', t.idle);
+      const hs = root.querySelector('.stage-actor.hero .spr'), ps = root.querySelector('.stage-actor.pet .spr');
+      if (hs) hs.style.setProperty('--dur', t.hero + 's');
+      if (ps) ps.style.setProperty('--dur', t.pet + 's');
+      const ha = root.querySelector('.stage-actor.hero');
+      if (ha) ha.style.setProperty('--pdur', t.pet + 's');
+      sc.querySelectorAll('.layer').forEach(l => {
+        if (!l.dataset.t) l.dataset.t = parseFloat(l.style.getPropertyValue('--t')) || 30;
+        l.style.animationDuration = (l.dataset.t * t.layer) + 's';
+      });
+      const gr = sc.querySelector('.ground');
+      if (gr) gr.style.animationDuration = (.7 * t.layer) + 's';
+      const chip = root.querySelector('.stage-hud .left');
+      if (chip) chip.innerHTML = stageChipHtml(root, kmh);
+    }
+    function renderStages(force) {
+      const pid = currentHeroPid();
+      ['board-stage', 'gps-stage'].forEach(id => {
+        const root = document.getElementById(id);
+        if (!root) return;
+        const p = pid && state.players.find(x => x.id === pid);
+        if (!p) { root.classList.add('hidden'); return; }
+        root.classList.remove('hidden');
+        const hd = heroData(pid), look = heroLook(pid), tp = teamPetInfo(p.team);
+        const key = JSON.stringify([pid, look, hd.equipped, hd.owned.length, tp.stage, tp.hat, tp.gear, tp.skin]);
+        if (!force && stageKeys[id] === key) return;
+        stageKeys[id] = key;
+        const geo = stageGeometry(p.team, tp.stage);
+        root.dataset.geo = JSON.stringify(geo);
+        const heroS = heroSheet(look, hd.equipped, hd.owned);
+        const petS = petSheet(p.team, { stage: tp.stage, hat: tp.hat, gear: tp.gear, skin: tp.skin });
+        const aura = tp.stage >= 4 ? 'aura-legend' : tp.stage >= 3 ? 'aura-champion' : '';
+        root.innerHTML = sceneHtml({ scene: hd.equipped.scene, labels: [{ html: escapeHtml(p.name) }, { cls: 'right', html: `${escapeHtml(p.team)} · ${PET_STAGES[tp.stage].name}` }] });
+        const sc = root.querySelector('.scene');
+        sc.removeAttribute('aria-hidden');
+        sc.insertAdjacentHTML('beforeend', `
+          <div class="stage-actor pet ${aura} ${tp.skin === 'p_galaxy' ? 'galaxy' : ''}" role="button" tabindex="0" aria-label="Team pet: tap to ride"><div class="lift"><div class="shadow"></div>${spriteHtml(petS, geo.ps, { dur: 1.4 })}</div></div>
+          <div class="stage-actor hero" role="button" tabindex="0" aria-label="Your hero: tap to jump"><div class="lift"><div class="shadow"></div>${spriteHtml(heroS, STAGE_HS, { dur: 1.4 })}</div></div>
+          <div class="stage-hud"><span class="left"></span><span class="stage-chip">Tap me · tap pet to ride</span></div>`);
+        placeStage(root);
+        applyStageTiming(root, stageTiming(stageKmh), stageKmh);
+      });
+    }
+    function stageTap(e) {
+      const root = e.currentTarget;
+      if (e.target.closest('[data-stage-go]')) {
+        document.querySelector('.tab-btn[data-tab="log"]').click();
+        setTimeout(() => document.getElementById('gps-card').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        return;
+      }
+      const hero = e.target.closest('.stage-actor.hero'), pet = e.target.closest('.stage-actor.pet');
+      if (!hero && !pet) return;
+      if (pet || stageRide) {
+        stageRide = !stageRide;
+        ['board-stage', 'gps-stage'].map(id => document.getElementById(id)).filter(Boolean).forEach(placeStage);
+        const pa = root.querySelector('.stage-actor.pet');
+        pa.classList.remove('bump'); void pa.offsetWidth; pa.classList.add('bump');
+        stagePop(root, stageRide ? 'pet' : 'hero', stageRide ? ['Giddy up!', 'Yeehaw!', 'Let’s go!'][Math.floor(Math.random() * 3)] : 'Hup!');
+        if (navigator.vibrate) navigator.vibrate(15);
+        return;
+      }
+      const ha = root.querySelector('.stage-actor.hero');
+      ha.classList.remove('jump'); void ha.offsetWidth; ha.classList.add('jump');
+      setTimeout(() => ha.classList.remove('jump'), 700);
+      stagePop(root, 'hero', ['Hup!', 'Boing!', 'Woo!', 'Yeah!'][Math.floor(Math.random() * 4)]);
+      if (navigator.vibrate) navigator.vibrate(10);
+    }
+    function stageTick() {
+      stageKmh = liveKmh();
+      const t = stageTiming(stageKmh);
+      const bucket = t.idle ? 'idle' : Math.round(stageKmh);
+      ['board-stage', 'gps-stage'].forEach(id => {
+        const root = document.getElementById(id);
+        if (!root || root.classList.contains('hidden')) return;
+        if (bucket !== stageBucket) { applyStageTiming(root, t, stageKmh); return; }
+        const chip = root.querySelector('.stage-hud .left');
+        if (chip) chip.innerHTML = stageChipHtml(root, stageKmh);
+      });
+      stageBucket = bucket;
+    }
+
     // ---------- generic UI helpers ----------
     function animateIn(el) {
       if (!el) return;
@@ -4361,6 +4518,16 @@
       document.querySelectorAll('.tab-btn [data-icon]').forEach(s => { s.innerHTML = pxIcon(s.dataset.icon); });
       document.getElementById('btn-logout-ico').innerHTML = pxIcon('logout');
       document.getElementById('hdr-coin-ico').innerHTML = coinSvg(20);
+      document.getElementById('team-battle').insertAdjacentHTML('beforebegin', '<div id="board-stage" class="pixel-card p-0 overflow-hidden stage-card hidden" style="margin-bottom:16px"></div>');
+      document.getElementById('gps-card').insertAdjacentHTML('afterbegin', '<div id="gps-stage" class="stage-card hidden" style="border-radius:14px;overflow:hidden"></div>');
+      ['board-stage', 'gps-stage'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', stageTap);
+        el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.stage-actor')) { e.preventDefault(); e.target.click(); } });
+      });
+      setInterval(stageTick, 1000);
+      let rsz = null;
+      window.addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => renderStages(true), 250); });
       document.getElementById('tab-hero').addEventListener('click', heroAction);
       document.getElementById('tab-hero').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-try],[role="button"]')) { e.preventDefault(); e.target.click(); } });
       document.getElementById('hdr-coins').addEventListener('click', () => document.querySelector('.tab-btn[data-tab="hero"]').click());
@@ -4379,6 +4546,7 @@
         document.body.classList.remove('auth-mode');
         renderHeaderRpg();
         if (activeTab === 'hero') renderHero();
+        renderStages();
       };
       document.getElementById('btn-logout').addEventListener('click', () => {
         document.body.classList.add('auth-mode'); shownCoins = null; heroTry = null;
@@ -4387,6 +4555,7 @@
       document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-tab');
         document.getElementById('team-battle').classList.toggle('hidden', id !== 'board');
+        document.getElementById('board-stage').classList.toggle('off-tab', id !== 'board');
         window.scrollTo({ top: 0 });
         if (id === 'hero') { heroTry = null; renderHero(true); }
         else animateIn(document.getElementById(`tab-${id}`));
